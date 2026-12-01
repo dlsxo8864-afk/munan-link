@@ -98,3 +98,8 @@ video { display: block; width: 100%; height: clamp(245px, 47vh, 580px); height: 
 .replay-beats { margin: 1rem 0 0; padding-left: 1.4rem; }
 .replay-beats li { margin: .8rem 0; }
 .replay-beats li p { margin: .25rem 0; }
+.choices { min-width: 0; }
+.archive { margin-top: .55rem; color: var(--muted); font-size: .82rem; }
+.archive .reels { margin-top: .5rem; }
+.beat-detail { margin-top: .9rem; }
+@media(min-width: 720px) { .choices { grid-column: 2; } }

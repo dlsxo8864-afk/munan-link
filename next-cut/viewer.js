@@ -176,7 +176,17 @@ function screenings() {
   board.append(node("summary", "", "이 영상의 콘티와 원작"), storyboard(selected));
   if (selected.caption) board.append(node("p", "secondary", selected.caption));
   notes.append(board);
-  layout.append(playlist(rows), videoPlayer(selected), notes);
+  const remakes = rows.filter(ep => ep.replay?.length);
+  const earlier = rows.filter(ep => !ep.replay?.length);
+  const choices = node("div","choices");
+  if (remakes.length) choices.append(playlist(remakes));
+  if (remakes.length && earlier.length) {
+    const archive = node("details","archive");
+    archive.open = !selected.replay?.length;
+    archive.append(node("summary","","초기 자유 각색 " + earlier.length + "편"), playlist(earlier));
+    choices.append(archive);
+  } else if (earlier.length) choices.append(playlist(earlier));
+  layout.append(choices, videoPlayer(selected), notes);
   main.append(layout);
 }
 
@@ -187,6 +197,8 @@ function compareSource(ep) {
   if (Number.isFinite(ep.source_views)) metadata.push(ep.source_views.toLocaleString("ko-KR")+"회");
   if (ep.source_observed) metadata.push(new Date(ep.source_observed).toLocaleDateString("ko-KR",{timeZone:"Asia/Seoul"})+" 관측");
   panel.append(node("p","secondary",metadata.filter(Boolean).join(" · ")));
+  if (Number.isFinite(ep.source_end))
+    panel.append(node("p","secondary","영상 생성에 사용한 원본 구간 " + ep.source_start + "–" + ep.source_end + "초"));
   const anchor = sourceLink(ep.source_url, ep.source_title + " ↗");
   panel.append(anchor);
   const id = /^https:\/\/www\.youtube\.com\/shorts\/([\w-]{11})(?:[/?#]|$)/.exec(ep.source_url || "")?.[1];
@@ -211,7 +223,9 @@ function compareSource(ep) {
                 node("p","",beat.action),node("p","secondary",(beat.names?.join("·") || "동물 재연")+" · "+beat.performance));
     list.append(item);
   }
-  panel.append(list);
+  const details = node("details","beat-detail");
+  details.append(node("summary","","원본 전체 동작과 동물 콘티 대조"),list);
+  panel.append(details);
   return panel;
 }
 
