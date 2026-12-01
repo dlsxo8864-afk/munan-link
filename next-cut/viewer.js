@@ -99,6 +99,7 @@ function choose(id) {
   if (!ep) return;
   const params = new URLSearchParams(location.hash.slice(1));
   params.set("v", id);
+  params.delete("b"); params.delete("p");
   const hash = "#" + params.toString();
   if (location.hash !== hash) history.pushState(null, "", hash);
   previousHash = location.hash;
@@ -192,6 +193,17 @@ function videoPlayer(ep) {
 function screenings() {
   const rows = finished();
   main.append(heading(tabLabels.screen, rows.length + "편"));
+  if (catalog.storyboards?.length) {
+    const entry=node("button","btn picture-entry","무료 콘티 그림 · 원작과 비교");
+    entry.type="button";
+    entry.onclick=() => {
+      const match=catalog.storyboards.find(b=>b.source_id===selected?.source_id) || catalog.storyboards[0];
+      setPictureHash(match.id,1);
+      active="boards"; render();
+      main.querySelector(".picture-board select")?.focus();
+    };
+    main.append(entry);
+  }
   if (!rows.length) {
     main.append(node("p", "notice", "아직 등록된 시안이 없습니다. PC 제작실에서 시안을 만든 뒤 동기화하면 이곳에서 재생할 수 있습니다."));
     return;
@@ -279,8 +291,23 @@ function compareSource(ep) {
   return panel;
 }
 
+function setPictureHash(id,step) {
+  const params=new URLSearchParams(location.hash.slice(1));
+  params.set("b",id); params.set("p",String(step));
+  previousHash="#"+params.toString();
+  history.replaceState(null,"",previousHash);
+}
 function boards() {
-  main.append(heading(tabLabels.boards, catalog.episodes.length + "편"));
+  main.append(heading(tabLabels.boards, catalog.storyboards?.length ? "그림 "+catalog.storyboards.length+"편" : catalog.episodes.length + "편"));
+  if (catalog.storyboards?.length) {
+    const host=node("section");
+    host.setAttribute("aria-label","무료 콘티 그림");
+    main.append(host);
+    const params=new URLSearchParams(location.hash.slice(1));
+    NextCutBoards.mount(host,catalog.storyboards,{boardId:params.get("b"),step:Number(params.get("p")),
+                        resolve:asset,onChange:setPictureHash});
+    if (catalog.episodes.length) main.append(node("h2","","회차별 제작 콘티"));
+  }
   const cards = node("div", "cards");
   if (!catalog.episodes.length) cards.append(node("p","notice","등록된 콘티가 없습니다. PC 제작실에서 원작과 배역을 고른 뒤 콘티를 만들어 주세요."));
   for (const ep of catalog.episodes) {
@@ -359,7 +386,14 @@ function buildNav() {
     btn.type = "button";
     btn.dataset.tab = tab;
     btn.onclick = () => {
-      if (active !== tab) { active = tab; render(); }
+      if (active !== tab) {
+        const params=new URLSearchParams(location.hash.slice(1));
+        if (tab!=="boards" && params.has("b")) {
+          params.delete("b"); params.delete("p");
+          previousHash="#"+params.toString(); history.replaceState(null,"",previousHash);
+        }
+        active = tab; render();
+      }
     };
     nav.append(btn);
   }
@@ -368,9 +402,10 @@ function buildNav() {
 
 function selectFromHash() {
   const rows = finished();
-  const requested = new URLSearchParams(location.hash.slice(1)).get("v");
+  const params = new URLSearchParams(location.hash.slice(1));
+  const requested = params.get("v");
   selected = rows.find((ep) => ep.id === requested) || rows.find((ep) => ep.replay?.length) || rows[0];
-  active = "screen";
+  active = catalog.storyboards?.some(b=>b.id===params.get("b")) ? "boards" : "screen";
   previousHash = location.hash;
 }
 
