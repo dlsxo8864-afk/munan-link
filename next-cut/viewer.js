@@ -7,6 +7,7 @@ const assetPromises = new Map();
 let catalog;
 let active = "screen";
 let selected;
+let showAllSources = false;
 let previousHash = "";
 
 function node(tag, cls, text) {
@@ -44,7 +45,7 @@ function reviewState(ep) {
   if (value?.status === "confirmed") return "완성 · 사람 검수 통과";
   if (value?.status === "revision") return "시안 · 수정 필요";
   if (value?.status === "awaiting_human") return "시안 · 사람 검수 대기";
-  return ep.replay?.length ? "시안 · AI 검토 대기" : "초기 자유 각색 시안";
+  return ep.replay?.length ? "시안 · 원작 대조 전" : "초기 자유 각색 시안";
 }
 
 function heading(label, counter) {
@@ -53,6 +54,11 @@ function heading(label, counter) {
   return wrap;
 }
 
+function observedAt(value) {
+  const time = new Date(value);
+  if (!value || Number.isNaN(time.getTime())) return "시각 미제공";
+  return new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(time) + " KST";
+}
 function sourceLink(url, title) {
   if (url) {
     try {
@@ -192,7 +198,12 @@ function screenings() {
   const layout = node("div", "screen");
   const notes = node("div", "notes");
   if (selected.replay?.length) notes.append(compareSource(selected));
-  else notes.append(node("p","secondary","초기 창작 시안 · 원작에서 별도로 만든 상황극"));
+  else {
+    const note = node("article","card");
+    note.append(node("h2","","초기 자유 각색 시안"), sourceLink(selected.source_url,selected.source_title || "사람 원본 보기 ↗"));
+    if (selected.fidelity_summary) addReviewSummary(note,selected);
+    notes.append(note);
+  }
   if (selected.review_note) {
     const review = node("article", "card review");
     review.append(node("h3", "", "검수 메모"), node("p", "", selected.review_note));
@@ -216,9 +227,7 @@ function screenings() {
   main.append(layout);
 }
 
-function compareSource(ep) {
-  const panel = node("article", "card compare");
-  panel.append(node("h2","","사람 원작과 대조"));
+function addReviewSummary(panel, ep) {
   const summary = ep.fidelity_summary;
   if (summary) {
     panel.append(node("p","review-status", reviewState(ep) + " · 사람 확인 " + Number(summary.match_count || 0) + "/5"));
@@ -228,9 +237,14 @@ function compareSource(ep) {
       if (scores.length) panel.append(node("p","secondary","AI 점수 · " + scores.map(([k,label]) => label + " " + summary.scores[k]).join(" · ")));
     }
   }
+}
+function compareSource(ep) {
+  const panel = node("article", "card compare");
+  panel.append(node("h2","","사람 원작과 대조"));
+  addReviewSummary(panel,ep);
   const metadata = [ep.source_channel];
   if (Number.isFinite(ep.source_views)) metadata.push(ep.source_views.toLocaleString("ko-KR")+"회");
-  if (ep.source_observed) metadata.push(new Date(ep.source_observed).toLocaleDateString("ko-KR",{timeZone:"Asia/Seoul"})+" 관측");
+  if (ep.source_observed) metadata.push(observedAt(ep.source_observed)+" 관측");
   panel.append(node("p","secondary",metadata.filter(Boolean).join(" · ")));
   if (Number.isFinite(ep.source_end))
     panel.append(node("p","secondary","영상 생성에 사용한 원본 구간 " + ep.source_start + "–" + ep.source_end + "초"));
@@ -298,15 +312,27 @@ function cast() {
 }
 
 function sources() {
-  main.append(heading(tabLabels.sources, catalog.sources.length + "편"));
+  const rows = showAllSources ? catalog.sources : catalog.sources.filter(s => s.eligible === true);
+  main.append(heading(tabLabels.sources, rows.length + "편"));
+  const filters = node("div","source-filters");
+  for (const [all,title] of [[false,"추천 사람 원작"],[true,"전체 후보"]]) {
+    const button = node("button","btn",title);
+    button.type = "button"; button.setAttribute("aria-pressed",String(showAllSources === all));
+    button.onclick = () => { showAllSources = all; render(); };
+    filters.append(button);
+  }
+  main.append(filters);
   const cards = node("div", "cards");
-  for (const source of catalog.sources) {
+  if (!rows.length) cards.append(node("p","notice","이 조건에 해당하는 원작이 없습니다."));
+  for (const source of rows) {
     const article = node("article", "card source");
     const title = node("h3");
     title.append(sourceLink(source.url, source.title));
     const detail = [source.format];
     if (Number.isFinite(source.views)) detail.push("조회 " + source.views.toLocaleString("ko-KR") + "회");
     article.append(node("span", "meta", source.channel), title, node("p", "secondary", detail.filter(Boolean).join(" · ")));
+    if (source.observed_at || source.published_at) article.append(node("p","secondary", [source.published_at ? "게시 " + observedAt(source.published_at).slice(0,10) : "", source.observed_at ? "관측 " + observedAt(source.observed_at) : ""].filter(Boolean).join(" · ")));
+    if (source.selection?.animal_hook) article.append(node("p","", source.selection.animal_hook));
     cards.append(article);
   }
   main.append(cards);

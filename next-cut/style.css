@@ -103,3 +103,8 @@ video { display: block; width: 100%; height: clamp(245px, 47vh, 580px); height: 
 .archive .reels { margin-top: .5rem; }
 .beat-detail { margin-top: .9rem; }
 @media(min-width: 720px) { .choices { grid-column: 2; } }
+.source-filters { display:flex; gap:8px; margin:0 0 14px; }
+.source-filters button[aria-pressed=true] { color:white; background:var(--forest); }
+.tab,.download,.btn,summary { min-height:44px; }
+.archive summary,.card summary { padding:10px 0; }
+.player > .sync-review { border-radius:12px 12px 0 0; }
