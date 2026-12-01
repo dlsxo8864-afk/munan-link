@@ -111,5 +111,10 @@
     picker.onchange=() => { board=boards.find(b=>b.id===picker.value); open(1,true); };
     open(step,false);
   }
-  window.NextCutBoards = {mount};
+  function savedPair(host, path, beat) {
+    const direct=key=>key;
+    host.replaceChildren(figure("사람 원작",path+"/source",beat.who+" · "+beat.action,direct),
+                         figure("동물 AI 콘티",path+"/animal",beat.performance,direct));
+  }
+  window.NextCutBoards = {mount,savedPair};
 })();

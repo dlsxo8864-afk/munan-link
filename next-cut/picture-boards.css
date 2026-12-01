@@ -37,3 +37,8 @@
 .make-board h3, .make-board p { margin: .4rem 0; }
 .make-board progress { display: block; width: min(100%, 27rem); margin: .5rem 0; accent-color: var(--green); }
 .make-board progress[hidden] { display: none; }
+.make-board details[hidden] { display: none; }
+.make-board .saved-pictures label { display: block; margin-block: .6rem; }
+.make-board .saved-pictures select { font: inherit; min-height: 44px; }
+
+.saved-pictures > summary { min-height: 44px; align-content: center; cursor: pointer; font-weight: 650; }
