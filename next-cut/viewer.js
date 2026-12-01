@@ -1,0 +1,296 @@
+import { readAsset, readCatalog } from "./private.js";
+
+const main = document.getElementById("main");
+const nav = document.getElementById("nav");
+const tabLabels = { screen: "완성 영상", boards: "제작 콘티", cast: "출연 동물", sources: "원작 소재" };
+const assetPromises = new Map();
+let catalog;
+let active = "screen";
+let selected;
+let previousHash = "";
+
+function node(tag, cls, text) {
+  const element = document.createElement(tag);
+  if (cls) element.className = cls;
+  if (text !== undefined && text !== null) element.textContent = String(text);
+  return element;
+}
+
+function asset(id) {
+  if (!assetPromises.has(id)) {
+    const promise = Promise.resolve().then(() => readAsset(id)).catch((error) => {
+      assetPromises.delete(id);
+      throw error;
+    });
+    assetPromises.set(id, promise);
+  }
+  return assetPromises.get(id);
+}
+
+function photo(id, alt = "") {
+  const img = node("img");
+  img.alt = alt;
+  img.decoding = "async";
+  if (id) asset(id).then((url) => { img.src = url; }).catch(() => { img.hidden = true; });
+  else img.hidden = true;
+  return img;
+}
+
+function finished() {
+  return catalog.episodes.filter((ep) => ep.video);
+}
+
+function heading(label, counter) {
+  const wrap = node("div", "heading");
+  wrap.append(node("h1", "", label), node("span", "count", counter));
+  return wrap;
+}
+
+function sourceLink(url, title) {
+  if (url) {
+    try {
+      const external = new URL(url);
+      if (external.protocol === "https:" || external.protocol === "http:") {
+        const link = node("a", "", title);
+        link.href = external.href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        return link;
+      }
+    } catch { /* An incomplete source remains readable as text. */ }
+  }
+  return node("span", "", title);
+}
+
+function storyboard(ep) {
+  const beats = node("dl", "beats");
+  for (const [field, label] of [["hook", "첫 장면"], ["setup", "기대"], ["payoff", "반전"]]) {
+    if (!ep[field]) continue;
+    const item = node("div");
+    item.append(node("dt", "", label), node("dd", "", ep[field]));
+    beats.append(item);
+  }
+  if (ep.source_title || ep.source_url) {
+    const item = node("div");
+    const detail = node("dd");
+    detail.append(sourceLink(ep.source_url, ep.source_title || "원작 열기"));
+    item.append(node("dt", "", "원작"), detail);
+    beats.append(item);
+  }
+  return beats;
+}
+
+function choose(id) {
+  if (selected?.id === id && active === "screen") return;
+  const ep = finished().find((row) => row.id === id);
+  if (!ep) return;
+  const params = new URLSearchParams(location.hash.slice(1));
+  params.set("v", id);
+  const hash = "#" + params.toString();
+  if (location.hash !== hash) history.pushState(null, "", hash);
+  previousHash = location.hash;
+  selected = ep;
+  active = "screen";
+  render();
+}
+
+function playlist(rows) {
+  const wrap = node("div", "reels");
+  wrap.setAttribute("role", "group");
+  wrap.setAttribute("aria-label", "완성 영상 선택");
+  for (const ep of rows) {
+    const button = node("button", "reel");
+    button.type = "button";
+    button.dataset.id = ep.id;
+    button.setAttribute("aria-pressed", String(ep.id === selected.id));
+    const thumbnail = node("span", "reel-img");
+    thumbnail.append(photo(ep.poster));
+    button.append(thumbnail, node("span", "reel-title", ep.title));
+    button.onclick = () => choose(ep.id);
+    wrap.append(button);
+  }
+  return wrap;
+}
+
+function videoPlayer(ep) {
+  const holder = node("section", "player");
+  holder.setAttribute("aria-label", ep.title + " 재생");
+  const video = node("video");
+  video.controls = true;
+  video.playsInline = true;
+  video.setAttribute("playsinline", "");
+  video.preload = "metadata";
+  video.dataset.id = ep.id;
+  video.setAttribute("aria-label", ep.title);
+  if (ep.poster) asset(ep.poster).then((url) => { video.poster = url; }).catch(() => {});
+  const caption = node("div", "player-caption");
+  const title = node("div");
+  title.append(node("h2", "", ep.title));
+  const seconds = Number(ep.seconds);
+  const details = [Number.isFinite(seconds) && seconds > 0 ? seconds.toFixed(1) + "초" : "", ...(ep.cast || [])];
+  title.append(node("p", "", details.filter(Boolean).join(" · ")));
+  const download = node("a", "download", "MP4 저장 ↓");
+  download.setAttribute("aria-disabled", "true");
+  download.download = String(ep.title || "다음 컷") + ".mp4";
+  caption.append(title, download);
+  const status = node("p", "media-msg", "영상 파일을 불러오는 중입니다…");
+  status.setAttribute("role", "status");
+  holder.append(video, caption, status);
+  video.addEventListener("error", () => {
+    status.hidden = false;
+    status.textContent = "이 브라우저에서 재생이 중단됐습니다. MP4 저장으로 파일을 열 수 있습니다.";
+  });
+  asset(ep.video).then((url) => {
+    if (!holder.isConnected) return;
+    video.src = url;
+    download.href = url;
+    download.removeAttribute("aria-disabled");
+    status.hidden = true;
+  }).catch(() => {
+    if (!holder.isConnected) return;
+    status.textContent = "영상 파일을 불러오지 못했습니다. 연결을 확인한 뒤 ";
+    const retry = node("button", "btn", "다시 불러오기");
+    retry.onclick = render;
+    status.append(retry);
+  });
+  return holder;
+}
+
+function screenings() {
+  const rows = finished();
+  main.append(heading(tabLabels.screen, rows.length + "편"));
+  if (!rows.length) {
+    main.append(node("p", "notice", "아직 등록된 완성 영상이 없습니다."));
+    return;
+  }
+  const layout = node("div", "screen");
+  const notes = node("div", "notes");
+  if (selected.review_note) {
+    const review = node("article", "card review");
+    review.append(node("h3", "", "검수 메모"), node("p", "", selected.review_note));
+    notes.append(review);
+  }
+  const board = node("details", "card");
+  board.append(node("summary", "", "이 영상의 콘티와 원작"), storyboard(selected));
+  if (selected.caption) board.append(node("p", "secondary", selected.caption));
+  notes.append(board);
+  layout.append(playlist(rows), videoPlayer(selected), notes);
+  main.append(layout);
+}
+
+function boards() {
+  main.append(heading(tabLabels.boards, catalog.episodes.length + "편"));
+  const cards = node("div", "cards");
+  for (const ep of catalog.episodes) {
+    const article = node("article", "card");
+    article.append(node("span", "meta", ep.video ? "영상 완성" : "제작 준비"), node("h2", "", ep.title));
+    const detail = node("details");
+    detail.append(node("summary", "secondary", "콘티 펼치기"), storyboard(ep));
+    article.append(detail);
+    if (ep.video) {
+      const btn = node("button", "btn", "영상 보기");
+      btn.type = "button";
+      btn.onclick = () => { choose(ep.id); window.scrollTo(0, 0); };
+      article.append(btn);
+    }
+    cards.append(article);
+  }
+  main.append(cards);
+}
+
+function cast() {
+  main.append(heading(tabLabels.cast, catalog.cast.length + "마리"));
+  const cards = node("div", "animals");
+  for (const actor of catalog.cast) {
+    const article = node("article", "card animal");
+    const copy = node("div");
+    copy.append(node("span", "meta", actor.species), node("h2", "", actor.name), node("p", "", actor.trait));
+    article.append(photo(actor.image, actor.name), copy);
+    cards.append(article);
+  }
+  main.append(cards);
+}
+
+function sources() {
+  main.append(heading(tabLabels.sources, catalog.sources.length + "편"));
+  const cards = node("div", "cards");
+  for (const source of catalog.sources) {
+    const article = node("article", "card source");
+    const title = node("h3");
+    title.append(sourceLink(source.url, source.title));
+    const detail = [source.format];
+    if (Number.isFinite(source.views)) detail.push("조회 " + source.views.toLocaleString("ko-KR") + "회");
+    article.append(node("span", "meta", source.channel), title, node("p", "secondary", detail.filter(Boolean).join(" · ")));
+    cards.append(article);
+  }
+  main.append(cards);
+}
+
+function render() {
+  main.querySelector("video")?.pause();
+  main.replaceChildren();
+  for (const button of nav.querySelectorAll("button")) {
+    if (button.dataset.tab === active) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  }
+  ({ screen: screenings, boards, cast, sources })[active]();
+  document.title = tabLabels[active] + " · 다음 컷";
+}
+
+function buildNav() {
+  nav.replaceChildren();
+  for (const [tab, label] of Object.entries(tabLabels)) {
+    const btn = node("button", "tab", label);
+    btn.type = "button";
+    btn.dataset.tab = tab;
+    btn.onclick = () => {
+      if (active !== tab) { active = tab; render(); }
+    };
+    nav.append(btn);
+  }
+  nav.hidden = false;
+}
+
+function selectFromHash() {
+  const rows = finished();
+  const requested = new URLSearchParams(location.hash.slice(1)).get("v");
+  selected = rows.find((ep) => ep.id === requested) || rows.find((ep) => ep.id === "sweep") || rows[0];
+  active = "screen";
+  previousHash = location.hash;
+}
+
+document.getElementById("skip").onclick = (event) => {
+  event.preventDefault();
+  main.focus();
+};
+window.addEventListener("hashchange", () => {
+  if (!catalog || previousHash === location.hash) return;
+  const oldKey = new URLSearchParams(previousHash.slice(1)).get("k");
+  const newKey = new URLSearchParams(location.hash.slice(1)).get("k");
+  if (oldKey !== newKey) { location.reload(); return; }
+  selectFromHash();
+  render();
+});
+
+async function init() {
+  try {
+    catalog = await readCatalog();
+    selectFromHash();
+    buildNav();
+    render();
+    main.dataset.state = "ready";
+  } catch {
+    catalog = null;
+    nav.hidden = true;
+    const warning = node("div", "notice");
+    warning.id = "lock-message";
+    warning.setAttribute("role", "alert");
+    warning.append(node("strong", "", "검수 링크를 열 수 없습니다."), node("p", "", "받으신 검수 링크 전체를 다시 열어 주세요. 인터넷 연결도 확인해 주세요."));
+    const retry = node("button", "btn", "다시 시도");
+    retry.onclick = () => location.reload();
+    warning.append(retry);
+    main.replaceChildren(warning);
+    main.dataset.state = "locked";
+  }
+}
+init();
