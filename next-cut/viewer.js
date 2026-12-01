@@ -304,8 +304,10 @@ function boards() {
     host.setAttribute("aria-label","무료 콘티 그림");
     main.append(host);
     const params=new URLSearchParams(location.hash.slice(1));
+    const film=board=>finished().find(ep=>ep.source_id===board.source_id && ep.replay?.length);
     NextCutBoards.mount(host,catalog.storyboards,{boardId:params.get("b"),step:Number(params.get("p")),
-                        resolve:asset,onChange:setPictureHash});
+                        resolve:asset,onChange:setPictureHash,hasVideo:board=>Boolean(film(board)),
+                        play:board=>{ const ep=film(board); if(ep){choose(ep.id); window.scrollTo(0,0);} }});
     if (catalog.episodes.length) main.append(node("h2","","회차별 제작 콘티"));
   }
   const cards = node("div", "cards");

@@ -62,6 +62,7 @@
     const review = el("details",null,"picture-review"), reviewBody = el("div");
     review.append(el("summary","AI 콘티의 다섯 항목 점수"),reviewBody);
     const link = el("a","원작 쇼츠 열기 ↗"); link.target="_blank"; link.rel="noopener noreferrer";
+    const video = button("기존 동물 영상 보기",() => options.play?.(board));
     const download = button("첫 장면 PNG 저장",async () => {
       const requested = board;
       try {
@@ -71,7 +72,7 @@
       } catch { saveStatus.textContent="첫 장면을 받지 못했습니다. 저장 버튼을 다시 눌러 주세요."; }
     });
     const saveStatus = el("span"); saveStatus.setAttribute("role","status");
-    const actions = el("div",null,"picture-actions"); actions.append(download,link,saveStatus);
+    const actions = el("div",null,"picture-actions"); actions.append(download,video,link,saveStatus);
     host.classList.add("picture-board");
     host.replaceChildren(choose,meta,heading,reason,toolbar,comparison,staging,review,actions);
     function change(value,notify=true) {
@@ -93,6 +94,7 @@
       picker.value=board.id; heading.textContent=board.title; reason.textContent=board.reason;
       meta.textContent="무료 콘티 그림 · AI 생성 · "+board.cast_names.join(" · ");
       link.href=board.source_url; saveStatus.textContent="";
+      video.hidden=!options.hasVideo?.(board);
       review.open=false;
       const score=board.review;
       const explanation=el("p","정지 그림과 원작을 같은 시각에 대조한 점수입니다. 타이밍은 해당 순간의 자세와 반전 위치를 평가합니다.");
