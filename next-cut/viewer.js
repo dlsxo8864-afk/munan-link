@@ -165,6 +165,8 @@ function screenings() {
   }
   const layout = node("div", "screen");
   const notes = node("div", "notes");
+  if (selected.replay?.length) notes.append(compareSource(selected));
+  else notes.append(node("p","secondary","초기 창작 시안 · 원작에서 별도로 만든 상황극"));
   if (selected.review_note) {
     const review = node("article", "card review");
     review.append(node("h3", "", "검수 메모"), node("p", "", selected.review_note));
@@ -176,6 +178,26 @@ function screenings() {
   notes.append(board);
   layout.append(playlist(rows), videoPlayer(selected), notes);
   main.append(layout);
+}
+
+function compareSource(ep) {
+  const panel = node("article", "card compare");
+  panel.append(node("h2","","사람 원작과 대조"));
+  const metadata = [ep.source_channel];
+  if (Number.isFinite(ep.source_views)) metadata.push(ep.source_views.toLocaleString("ko-KR")+"회");
+  if (ep.source_observed) metadata.push(new Date(ep.source_observed).toLocaleDateString("ko-KR",{timeZone:"Asia/Seoul"})+" 관측");
+  panel.append(node("p","secondary",metadata.filter(Boolean).join(" · ")));
+  const anchor = sourceLink(ep.source_url, ep.source_title + " ↗");
+  panel.append(anchor);
+  const list = node("ol","replay-beats");
+  for (const beat of ep.replay) {
+    const item = node("li");
+    item.append(node("strong","", "원본 " + Number(beat.at).toLocaleString("ko-KR") + "초 · " + beat.who),
+                node("p","",beat.action),node("p","secondary","동물 재연 · "+beat.performance));
+    list.append(item);
+  }
+  panel.append(list);
+  return panel;
 }
 
 function boards() {
@@ -254,7 +276,7 @@ function buildNav() {
 function selectFromHash() {
   const rows = finished();
   const requested = new URLSearchParams(location.hash.slice(1)).get("v");
-  selected = rows.find((ep) => ep.id === requested) || rows.find((ep) => ep.id === "sweep") || rows[0];
+  selected = rows.find((ep) => ep.id === requested) || rows.find((ep) => ep.replay?.length) || rows[0];
   active = "screen";
   previousHash = location.hash;
 }
