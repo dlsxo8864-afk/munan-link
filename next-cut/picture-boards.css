@@ -32,3 +32,8 @@
   .picture-frame, .picture-pair .picture-frame img { height: auto; aspect-ratio: 9/16; max-height: none; }
   .picture-controls button { padding-inline: .45rem; }
 }
+
+.make-board { padding: 0 0 1rem; margin: 0 0 1rem; border-bottom: 1px solid var(--line); }
+.make-board h3, .make-board p { margin: .4rem 0; }
+.make-board progress { display: block; width: min(100%, 27rem); margin: .5rem 0; accent-color: var(--green); }
+.make-board progress[hidden] { display: none; }

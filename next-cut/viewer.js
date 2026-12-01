@@ -197,7 +197,7 @@ function screenings() {
     const entry=node("button","btn picture-entry","무료 콘티 그림 · 원작과 비교");
     entry.type="button";
     entry.onclick=() => {
-      const match=catalog.storyboards.find(b=>b.source_id===selected?.source_id) || catalog.storyboards[0];
+      const match=catalog.storyboards.find(b=>b.episode_id && b.episode_id===selected?.id) || catalog.storyboards.find(b=>!b.episode_id && b.source_id===selected?.source_id) || catalog.storyboards[0];
       setPictureHash(match.id,1);
       active="boards"; render();
       main.querySelector(".picture-board select")?.focus();
@@ -304,7 +304,7 @@ function boards() {
     host.setAttribute("aria-label","무료 콘티 그림");
     main.append(host);
     const params=new URLSearchParams(location.hash.slice(1));
-    const film=board=>finished().find(ep=>ep.source_id===board.source_id && ep.replay?.length);
+    const film=board=>finished().find(ep=>(board.episode_id ? ep.id===board.episode_id : ep.source_id===board.source_id) && ep.replay?.length);
     NextCutBoards.mount(host,catalog.storyboards,{boardId:params.get("b"),step:Number(params.get("p")),
                         resolve:asset,onChange:setPictureHash,hasVideo:board=>Boolean(film(board)),
                         play:board=>{ const ep=film(board); if(ep){choose(ep.id); window.scrollTo(0,0);} }});
