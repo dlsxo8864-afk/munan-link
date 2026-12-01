@@ -97,6 +97,8 @@
       video.hidden=!options.hasVideo?.(board);
       review.open=false;
       const score=board.review;
+      const revise=Object.keys(labels).filter(key=>score.criteria[key].score<score.threshold);
+      review.querySelector("summary").textContent="AI 콘티의 다섯 항목 점수"+(revise.length?" · "+revise.map(k=>labels[k]).join("·")+" 보완":"");
       const explanation=el("p","정지 그림과 원작을 같은 시각에 대조한 점수입니다. 타이밍은 해당 순간의 자세와 반전 위치를 평가합니다.");
       const list=el("ul");
       for (const [key,label] of Object.entries(labels)) {
