@@ -1,0 +1,51 @@
+/* Shared by the studio, the encrypted viewer and the offline installation guide. */
+:root {
+  color-scheme: light;
+  --paper: #f6f5ef;
+  --card: #fffef9;
+  --ink: #142f28;
+  --muted: #495b50;
+  --line: #cdd5c9;
+  --green: #174d3c;
+  --forest: var(--green);
+  --deep: #123c30;
+  --gold: #f9c764;
+  --darkgold: #754c0d;
+  --focus: #80520b;
+  --rad: 16px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --target: 44px;
+  --type-label: .875rem;
+  --type-meta: .8125rem;
+  font-family: "DM Sans", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+}
+body { line-height: 1.55; }
+html :is(a[href], button, select, textarea, summary, input:not([type=checkbox],[type=radio],[type=hidden])) {
+  min-inline-size: var(--target);
+  min-block-size: var(--target);
+  scroll-margin-block: var(--space-3);
+}
+a.link, a.settings-link, a.skip, .card a:not([class]), a[href].setup-link {
+  display: inline-flex;
+  align-items: center;
+  max-inline-size: 100%;
+}
+html :is(button,a,input,select,textarea,summary,[tabindex]):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--card);
+}
+button:disabled, .sync-review button:disabled, .flow-panel .btn.primary:disabled {
+  opacity: 1;
+  color: #495b50;
+  background: #e4e9e1;
+  border-color: #a7b5a9;
+}
+input::placeholder,textarea::placeholder { color: var(--muted); opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; }
+}

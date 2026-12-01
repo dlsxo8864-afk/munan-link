@@ -105,6 +105,7 @@ function choose(id) {
   selected = ep;
   active = "screen";
   render();
+  main.querySelector('.reel[aria-pressed="true"]')?.focus({preventScroll:true});
 }
 
 function playlist(rows) {
@@ -281,6 +282,7 @@ function compareSource(ep) {
 function boards() {
   main.append(heading(tabLabels.boards, catalog.episodes.length + "편"));
   const cards = node("div", "cards");
+  if (!catalog.episodes.length) cards.append(node("p","notice","등록된 콘티가 없습니다. PC 제작실에서 원작과 배역을 고른 뒤 콘티를 만들어 주세요."));
   for (const ep of catalog.episodes) {
     const article = node("article", "card");
     article.append(node("span", "meta", ep.video ? reviewState(ep) : "제작 준비"), node("h2", "", ep.title));
@@ -301,6 +303,7 @@ function boards() {
 function cast() {
   main.append(heading(tabLabels.cast, catalog.cast.length + "마리"));
   const cards = node("div", "animals");
+  if (!catalog.cast.length) cards.append(node("p","notice","등록된 동물이 없습니다. PC 제작실의 배역 화면에서 동물 사진을 등록하세요."));
   for (const actor of catalog.cast) {
     const article = node("article", "card animal");
     const copy = node("div");
@@ -318,7 +321,7 @@ function sources() {
   for (const [all,title] of [[false,"추천 사람 원작"],[true,"전체 후보"]]) {
     const button = node("button","btn",title);
     button.type = "button"; button.setAttribute("aria-pressed",String(showAllSources === all));
-    button.onclick = () => { showAllSources = all; render(); };
+    button.onclick = () => { showAllSources = all; render(); main.querySelector('.source-filters [aria-pressed="true"]')?.focus({preventScroll:true}); };
     filters.append(button);
   }
   main.append(filters);
