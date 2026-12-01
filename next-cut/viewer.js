@@ -2,7 +2,7 @@ import { readAsset, readCatalog } from "./private.js";
 
 const main = document.getElementById("main");
 const nav = document.getElementById("nav");
-const tabLabels = { screen: "완성 영상", boards: "제작 콘티", cast: "출연 동물", sources: "원작 소재" };
+const tabLabels = { screen: "영상 시사", boards: "제작 콘티", cast: "출연 동물", sources: "원작 소재" };
 const assetPromises = new Map();
 let catalog;
 let active = "screen";
@@ -38,6 +38,13 @@ function photo(id, alt = "") {
 
 function finished() {
   return catalog.episodes.filter((ep) => ep.video);
+}
+function reviewState(ep) {
+  const value = ep.fidelity_summary;
+  if (value?.status === "confirmed") return "완성 · 사람 검수 통과";
+  if (value?.status === "revision") return "시안 · 수정 필요";
+  if (value?.status === "awaiting_human") return "시안 · 사람 검수 대기";
+  return ep.replay?.length ? "시안 · AI 검토 대기" : "초기 자유 각색 시안";
 }
 
 function heading(label, counter) {
@@ -97,7 +104,7 @@ function choose(id) {
 function playlist(rows) {
   const wrap = node("div", "reels");
   wrap.setAttribute("role", "group");
-  wrap.setAttribute("aria-label", "완성 영상 선택");
+  wrap.setAttribute("aria-label", "재생할 영상 선택");
   for (const ep of rows) {
     const button = node("button", "reel");
     button.type = "button";
@@ -129,6 +136,7 @@ function videoPlayer(ep) {
   const seconds = Number(ep.seconds);
   const details = [Number.isFinite(seconds) && seconds > 0 ? seconds.toFixed(1) + "초" : "", ...(ep.cast || [])];
   title.append(node("p", "", details.filter(Boolean).join(" · ")));
+  title.append(node("p", "review-status", reviewState(ep)));
   const download = node("a", "download", "MP4 저장 ↓");
   download.setAttribute("aria-disabled", "true");
   download.download = String(ep.title || "다음 컷") + ".mp4";
@@ -136,6 +144,24 @@ function videoPlayer(ep) {
   const status = node("p", "media-msg", "영상 파일을 불러오는 중입니다…");
   status.setAttribute("role", "status");
   holder.append(video, caption, status);
+  if (ep.comparison?.asset) {
+    const loadComparison = () => {
+      const hint = node("p","media-msg","비교할 원작 영상을 여는 중입니다…");
+      holder.append(hint);
+      asset(ep.comparison.asset).then(url => {
+        if (!holder.isConnected) return;
+        window.NextCutCompare.attach(video, url, ep.comparison.segments, ep.comparison.label);
+        hint.remove();
+      }).catch(() => {
+        if (!holder.isConnected) return;
+        hint.textContent = "원작 비교 영상을 받지 못했습니다. ";
+        const retry = node("button","btn","다시 불러오기");
+        retry.onclick = () => { hint.remove(); loadComparison(); };
+        hint.append(retry);
+      });
+    };
+    loadComparison();
+  }
   video.addEventListener("error", () => {
     status.hidden = false;
     status.textContent = "이 브라우저에서 재생이 중단됐습니다. MP4 저장으로 파일을 열 수 있습니다.";
@@ -160,7 +186,7 @@ function screenings() {
   const rows = finished();
   main.append(heading(tabLabels.screen, rows.length + "편"));
   if (!rows.length) {
-    main.append(node("p", "notice", "아직 등록된 완성 영상이 없습니다."));
+    main.append(node("p", "notice", "아직 등록된 시안이 없습니다."));
     return;
   }
   const layout = node("div", "screen");
@@ -193,6 +219,15 @@ function screenings() {
 function compareSource(ep) {
   const panel = node("article", "card compare");
   panel.append(node("h2","","사람 원작과 대조"));
+  const summary = ep.fidelity_summary;
+  if (summary) {
+    panel.append(node("p","review-status", reviewState(ep) + " · 사람 확인 " + Number(summary.match_count || 0) + "/5"));
+    if (summary.scores) {
+      const labels = {action:"행동",order:"순서",timing:"박자",payoff:"반전",framing:"구도"};
+      const scores = Object.entries(labels).filter(([k]) => Number.isFinite(summary.scores[k]));
+      if (scores.length) panel.append(node("p","secondary","AI 점수 · " + scores.map(([k,label]) => label + " " + summary.scores[k]).join(" · ")));
+    }
+  }
   const metadata = [ep.source_channel];
   if (Number.isFinite(ep.source_views)) metadata.push(ep.source_views.toLocaleString("ko-KR")+"회");
   if (ep.source_observed) metadata.push(new Date(ep.source_observed).toLocaleDateString("ko-KR",{timeZone:"Asia/Seoul"})+" 관측");
@@ -202,7 +237,7 @@ function compareSource(ep) {
   const anchor = sourceLink(ep.source_url, ep.source_title + " ↗");
   panel.append(anchor);
   const id = /^https:\/\/www\.youtube\.com\/shorts\/([\w-]{11})(?:[/?#]|$)/.exec(ep.source_url || "")?.[1];
-  if (id) {
+  if (id && !ep.comparison?.asset) {
     const load = node("button","btn","원본 장면 재생");
     load.type = "button";
     load.onclick = () => {
@@ -234,7 +269,7 @@ function boards() {
   const cards = node("div", "cards");
   for (const ep of catalog.episodes) {
     const article = node("article", "card");
-    article.append(node("span", "meta", ep.video ? "영상 완성" : "제작 준비"), node("h2", "", ep.title));
+    article.append(node("span", "meta", ep.video ? reviewState(ep) : "제작 준비"), node("h2", "", ep.title));
     const detail = node("details");
     detail.append(node("summary", "secondary", "콘티 펼치기"), storyboard(ep));
     article.append(detail);
