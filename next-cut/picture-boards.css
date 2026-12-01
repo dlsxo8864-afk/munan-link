@@ -54,6 +54,7 @@
 .pick-list td small { display:block; color:var(--muted); margin:.25rem 0; }
 .pick-premise { margin:.35rem 0; line-height:1.5; }
 .pick-list button,.pick-list td a,.pick-dialog button,.pick-dialog a { color:var(--green); min-height:44px; display:inline-flex; align-items:center; justify-content:center; font:inherit; }
+.pick-list td a { text-decoration:underline; text-underline-offset:.18em; }
 .pick-list button,.pick-dialog button,.pick-dialog a { border:1px solid var(--line); border-radius:.6rem; padding:.4rem .7rem; background:var(--card); cursor:pointer; }
 .pick-list summary { min-height:44px; align-content:center; cursor:pointer; font-weight:650; }
 .pick-actions { display:flex; flex-wrap:wrap; gap:.35rem; margin-top:.45rem; }
