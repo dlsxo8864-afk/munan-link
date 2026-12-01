@@ -189,11 +189,26 @@ function compareSource(ep) {
   panel.append(node("p","secondary",metadata.filter(Boolean).join(" · ")));
   const anchor = sourceLink(ep.source_url, ep.source_title + " ↗");
   panel.append(anchor);
+  const id = /^https:\/\/www\.youtube\.com\/shorts\/([\w-]{11})(?:[/?#]|$)/.exec(ep.source_url || "")?.[1];
+  if (id) {
+    const load = node("button","btn","원본 장면 재생");
+    load.type = "button";
+    load.onclick = () => {
+      const player = document.createElement("iframe");
+      player.title = "사람 원작 · " + ep.source_title;
+      player.referrerPolicy = "strict-origin";
+      player.allow = "autoplay; encrypted-media; picture-in-picture";
+      player.allowFullscreen = true;
+      player.src = "https://www.youtube-nocookie.com/embed/" + id + "?playsinline=1&autoplay=1&start=" + Math.floor(ep.source_start || 0);
+      load.replaceWith(player);
+    };
+    panel.append(load);
+  }
   const list = node("ol","replay-beats");
   for (const beat of ep.replay) {
     const item = node("li");
     item.append(node("strong","", "원본 " + Number(beat.at).toLocaleString("ko-KR") + "초 · " + beat.who),
-                node("p","",beat.action),node("p","secondary","동물 재연 · "+beat.performance));
+                node("p","",beat.action),node("p","secondary",(beat.names?.join("·") || "동물 재연")+" · "+beat.performance));
     list.append(item);
   }
   panel.append(list);
