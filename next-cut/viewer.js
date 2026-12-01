@@ -8,7 +8,7 @@ let catalog;
 let active = "screen";
 let selected;
 let showAllSources = false;
-let previousHash = "";
+let previousHash = location.hash;
 
 function node(tag, cls, text) {
   const element = document.createElement(tag);
@@ -193,7 +193,7 @@ function screenings() {
   const rows = finished();
   main.append(heading(tabLabels.screen, rows.length + "편"));
   if (!rows.length) {
-    main.append(node("p", "notice", "아직 등록된 시안이 없습니다."));
+    main.append(node("p", "notice", "아직 등록된 시안이 없습니다. PC 제작실에서 시안을 만든 뒤 동기화하면 이곳에서 재생할 수 있습니다."));
     return;
   }
   const layout = node("div", "screen");
@@ -379,10 +379,11 @@ document.getElementById("skip").onclick = (event) => {
   main.focus();
 };
 window.addEventListener("hashchange", () => {
-  if (!catalog || previousHash === location.hash) return;
+  if (previousHash === location.hash) return;
   const oldKey = new URLSearchParams(previousHash.slice(1)).get("k");
   const newKey = new URLSearchParams(location.hash.slice(1)).get("k");
   if (oldKey !== newKey) { location.reload(); return; }
+  if (!catalog) return;
   selectFromHash();
   render();
 });
