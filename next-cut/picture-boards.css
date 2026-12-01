@@ -11,6 +11,7 @@
 .picture-meta { color: var(--muted); font-size: .9rem; }
 .picture-controls { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: .35rem; text-align: center; margin: .8rem 0 .55rem; }
 .picture-controls strong { font-size: .92rem; }
+.picture-controls button:disabled { color: var(--muted); background: #e4e9e1; border-color: #bec9bd; cursor: default; }
 .picture-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(.35rem,1.5vw,1rem); }
 .picture-pair figure { margin: 0; min-width: 0; }
 .picture-pair figcaption { padding: .35rem .25rem; text-align: center; color: white; background: var(--deep); border-radius: .5rem .5rem 0 0; font-size: .92rem; font-weight: 700; }
