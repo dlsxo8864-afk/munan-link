@@ -42,3 +42,27 @@
 .make-board .saved-pictures select { font: inherit; min-height: 44px; }
 
 .saved-pictures > summary { min-height: 44px; align-content: center; cursor: pointer; font-weight: 650; }
+.pick-list { color:var(--ink); overflow-wrap:anywhere; }
+.pick-entry { margin-block:.75rem; }
+.pick-entry > summary,.cut-assessment > summary { min-height:44px; align-content:center; color:var(--green); cursor:pointer; font-weight:650; }
+.cut-assessment[hidden] { display:none; }
+.pick-list table { width:100%; border-collapse:collapse; text-align:left; margin-block:.7rem; }
+.pick-list th,.pick-list td { padding:.75rem .55rem; border-bottom:1px solid var(--line); vertical-align:top; }
+.pick-list th { white-space:nowrap; }
+.pick-list td:first-child { width:34%; }
+.pick-list td small { display:block; color:var(--muted); margin:.25rem 0; }
+.pick-list button,.pick-list td a,.pick-dialog button,.pick-dialog a { color:var(--green); min-height:44px; display:inline-flex; align-items:center; justify-content:center; font:inherit; }
+.pick-list button,.pick-dialog button,.pick-dialog a { border:1px solid var(--line); border-radius:.6rem; padding:.4rem .7rem; background:var(--card); cursor:pointer; }
+.pick-list summary { min-height:44px; align-content:center; cursor:pointer; font-weight:650; }
+.pick-actions { display:flex; flex-wrap:wrap; gap:.35rem; margin-top:.45rem; }
+.pick-dialog { width:min(92vw,39rem); max-height:92vh; overflow:auto; background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:1rem; padding:1rem; }
+.pick-dialog::backdrop { background:#152c24b8; }
+.pick-dialog img { display:block; width:100%; max-height:58vh; object-fit:contain; margin:.6rem auto; }
+@media (max-width:750px) {
+  .pick-list thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .pick-list table,.pick-list tbody { display:block; }
+  .pick-list tbody tr { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:.45rem .7rem; margin:.65rem 0; padding:.8rem; border:1px solid var(--line); border-radius:.75rem; background:var(--card); }
+  .pick-list td,.pick-list td:first-child { padding:0; border:0; width:auto; min-width:0; }
+  .pick-list td:first-child { grid-column:1/-1; padding-bottom:.5rem; border-bottom:1px solid var(--line); }
+  .pick-list td:not(:first-child)::before { display:block; content:attr(data-label); font-size:.82rem; color:var(--muted); }
+}

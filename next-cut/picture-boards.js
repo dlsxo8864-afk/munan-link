@@ -59,6 +59,8 @@
     const toolbar = el("div",null,"picture-controls"); toolbar.append(previous,status,next);
     const comparison = el("div",null,"picture-pair");
     const staging = el("p",null,"picture-meta");
+    const grade=el("details",null,"cut-assessment"), gradeLabel=el("summary"), gradeBody=el("p");
+    grade.append(gradeLabel,gradeBody);
     const review = el("details",null,"picture-review"), reviewBody = el("div");
     review.append(el("summary","AI 콘티의 다섯 항목 점수"),reviewBody);
     const link = el("a","원작 쇼츠 열기 ↗"); link.target="_blank"; link.rel="noopener noreferrer";
@@ -74,7 +76,7 @@
     const saveStatus = el("span"); saveStatus.setAttribute("role","status");
     const actions = el("div",null,"picture-actions"); actions.append(download,video,link,saveStatus);
     host.classList.add("picture-board");
-    host.replaceChildren(choose,meta,heading,reason,toolbar,comparison,staging,review,actions);
+    host.replaceChildren(choose,meta,heading,reason,toolbar,comparison,staging,grade,review,actions);
     function change(value,notify=true) {
       step=Math.max(1,Math.min(board.beats.length,Math.trunc(value)||1));
       const beat=board.beats[step-1];
@@ -88,6 +90,14 @@
       comparison.replaceChildren(figure("사람 원작",beat.source,beat.who+" · "+beat.action,resolve),
                                  figure("동물 AI 콘티",beat.image,beat.observation || beat.performance,resolve));
       staging.textContent="원작 구도 · "+beat.framing;
+      grade.hidden=beat.cut_score==null;
+      grade.open=false;
+      if (!grade.hidden) {
+        gradeLabel.textContent="이 컷 "+beat.cut_score+"점"+(beat.corrected?" · 보정 전 "+beat.initial_score+"점":
+          beat.repair_status==="failed"?" · 보정 실패":"")+(beat.cut_score<80?" · 보완 필요":"");
+        gradeBody.textContent=Object.keys(labels).map(k=>labels[k]+" "+beat.cut_scores[k]).join(" · ")+
+          (beat.cut_score<80?" / "+beat.correction:"");
+      }
       if (notify) options.onChange?.(board.id,step);
     }
     function open(value,notify) {

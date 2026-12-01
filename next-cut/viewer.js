@@ -2,7 +2,7 @@ import { readAsset, readCatalog } from "./private.js";
 
 const main = document.getElementById("main");
 const nav = document.getElementById("nav");
-const tabLabels = { screen: "영상 시사", boards: "제작 콘티", cast: "출연 동물", sources: "원작 소재" };
+const tabLabels = { screen: "영상 시사", picks:"제작 추천", boards: "제작 콘티", cast: "출연 동물", sources: "원작 소재" };
 const assetPromises = new Map();
 let catalog;
 let active = "screen";
@@ -99,6 +99,7 @@ function choose(id) {
   if (!ep) return;
   const params = new URLSearchParams(location.hash.slice(1));
   params.set("v", id);
+  params.delete("r");
   params.delete("b"); params.delete("p");
   const hash = "#" + params.toString();
   if (location.hash !== hash) history.pushState(null, "", hash);
@@ -193,6 +194,11 @@ function videoPlayer(ep) {
 function screenings() {
   const rows = finished();
   main.append(heading(tabLabels.screen, rows.length + "편"));
+  if (catalog.production_picks?.rows?.length) {
+    const choice=node("button","btn","제작 추천 순위 보기");
+    choice.onclick=()=>nav.querySelector('[data-tab="picks"]').click();
+    main.append(choice);
+  }
   if (catalog.storyboards?.length) {
     const entry=node("button","btn picture-entry","무료 콘티 그림 · 원작과 비교");
     entry.type="button";
@@ -293,9 +299,16 @@ function compareSource(ep) {
 
 function setPictureHash(id,step) {
   const params=new URLSearchParams(location.hash.slice(1));
+  params.delete("r");
   params.set("b",id); params.set("p",String(step));
   previousHash="#"+params.toString();
   history.replaceState(null,"",previousHash);
+}
+function picks() {
+  main.append(heading("제작 추천 순위",(catalog.production_picks?.rows?.length || 0)+"편"));
+  const list=node("section"); main.append(list);
+  NextCutPicks.mount(list,catalog.production_picks,catalog.storyboards || [],{resolve:asset,
+    open:id=>{setPictureHash(id,1); active="boards"; render(); window.scrollTo(0,0);}});
 }
 function boards() {
   main.append(heading(tabLabels.boards, catalog.storyboards?.length ? "그림 "+catalog.storyboards.length+"편" : catalog.episodes.length + "편"));
@@ -377,7 +390,7 @@ function render() {
     if (button.dataset.tab === active) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   }
-  ({ screen: screenings, boards, cast, sources })[active]();
+  ({ screen: screenings, picks, boards, cast, sources })[active]();
   document.title = tabLabels[active] + " · 다음 컷";
 }
 
@@ -390,10 +403,9 @@ function buildNav() {
     btn.onclick = () => {
       if (active !== tab) {
         const params=new URLSearchParams(location.hash.slice(1));
-        if (tab!=="boards" && params.has("b")) {
-          params.delete("b"); params.delete("p");
-          previousHash="#"+params.toString(); history.replaceState(null,"",previousHash);
-        }
+        if (tab!=="boards") { params.delete("b"); params.delete("p"); }
+        if (tab==="picks") params.set("r","1"); else params.delete("r");
+        previousHash="#"+params.toString(); history.replaceState(null,"",previousHash);
         active = tab; render();
       }
     };
@@ -407,7 +419,7 @@ function selectFromHash() {
   const params = new URLSearchParams(location.hash.slice(1));
   const requested = params.get("v");
   selected = rows.find((ep) => ep.id === requested) || rows.find((ep) => ep.replay?.length) || rows[0];
-  active = catalog.storyboards?.some(b=>b.id===params.get("b")) ? "boards" : "screen";
+  active = catalog.storyboards?.some(b=>b.id===params.get("b")) ? "boards" : params.get("r")==="1" ? "picks" : "screen";
   previousHash = location.hash;
 }
 
