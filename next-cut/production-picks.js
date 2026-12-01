@@ -55,6 +55,7 @@
       }
       const title=cell(labels[0]);
       title.append(el("strong",row.rank+"위 · "+board.title),el("small",board.cast_names.join(" · ")));
+      if (row.source_payoff) title.append(el("p",row.source_payoff,"pick-premise"));
       const actions=el("div",null,"pick-actions");
       actions.append(button("원작과 콘티 비교",()=>options.open(board.id)));
       if (row.rank<=3) {

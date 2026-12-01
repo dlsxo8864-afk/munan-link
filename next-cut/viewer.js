@@ -312,6 +312,10 @@ function picks() {
 }
 function boards() {
   main.append(heading(tabLabels.boards, catalog.storyboards?.length ? "그림 "+catalog.storyboards.length+"편" : catalog.episodes.length + "편"));
+  if (catalog.production_picks?.rows?.length) {
+    const back=node("button","btn","제작 추천 순위로"); back.onclick=()=>nav.querySelector('[data-tab="picks"]').click();
+    main.append(back);
+  }
   if (catalog.storyboards?.length) {
     const host=node("section");
     host.setAttribute("aria-label","무료 콘티 그림");
