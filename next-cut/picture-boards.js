@@ -94,7 +94,7 @@
       grade.open=false;
       if (!grade.hidden) {
         gradeLabel.textContent="이 컷 "+beat.cut_score+"점"+(beat.corrected?" · 보정 전 "+beat.initial_score+"점":
-          beat.repair_status==="failed"?" · 보정 실패":"")+(beat.cut_score<80?" · 보완 필요":"");
+          beat.repair_status==="failed"?" · 보정 실패":beat.repair_status==="skipped"?" · 추가 보정 생략":"")+(beat.cut_score<80?" · 보완 필요":"");
         gradeBody.textContent=Object.keys(labels).map(k=>labels[k]+" "+beat.cut_scores[k]).join(" · ")+
           (beat.cut_score<80?" / "+beat.correction:"");
       }
