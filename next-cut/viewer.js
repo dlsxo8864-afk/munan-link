@@ -7,7 +7,7 @@ const assetPromises = new Map();
 let catalog;
 let active = "screen";
 let selected;
-let showAllSources = false;
+
 let previousHash = location.hash;
 
 function node(tag, cls, text) {
@@ -362,16 +362,8 @@ function cast() {
 }
 
 function sources() {
-  const rows = showAllSources ? catalog.sources : catalog.sources.filter(s => s.eligible === true);
-  main.append(heading(tabLabels.sources, rows.length + "편"));
-  const filters = node("div","source-filters");
-  for (const [all,title] of [[false,"추천 사람 원작"],[true,"전체 후보"]]) {
-    const button = node("button","btn",title);
-    button.type = "button"; button.setAttribute("aria-pressed",String(showAllSources === all));
-    button.onclick = () => { showAllSources = all; render(); main.querySelector('.source-filters [aria-pressed="true"]')?.focus({preventScroll:true}); };
-    filters.append(button);
-  }
-  main.append(filters);
+  const rows = catalog.sources.filter(s => s.eligible === true);
+  main.append(heading("사람이 연기한 원작", rows.length + "편"));
   const cards = node("div", "cards");
   if (!rows.length) cards.append(node("p","notice","이 조건에 해당하는 원작이 없습니다."));
   for (const source of rows) {
@@ -382,7 +374,17 @@ function sources() {
     if (Number.isFinite(source.views)) detail.push("조회 " + source.views.toLocaleString("ko-KR") + "회");
     article.append(node("span", "meta", source.channel), title, node("p", "secondary", detail.filter(Boolean).join(" · ")));
     if (source.observed_at || source.published_at) article.append(node("p","secondary", [source.published_at ? "게시 " + observedAt(source.published_at).slice(0,10) : "", source.observed_at ? "관측 " + observedAt(source.observed_at) : ""].filter(Boolean).join(" · ")));
-    if (source.selection?.animal_hook) article.append(node("p","", source.selection.animal_hook));
+    if (source.source_frames) {
+      const frame = photo(source.source_frames,"사람 원본의 동작과 반전");
+      frame.className = "source-proof";
+      article.append(frame);
+    }
+    if (source.payoff) article.append(node("p","",source.payoff));
+    if (source.selection?.animal_hook) {
+      const adaptation=node("details");
+      adaptation.append(node("summary","","동물로 재연하면"),node("p","",source.selection.animal_hook));
+      article.append(adaptation);
+    }
     cards.append(article);
   }
   main.append(cards);

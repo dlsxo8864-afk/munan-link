@@ -44,7 +44,7 @@
       el("p",cost?.samples ? "영상 한 편은 8초·720p 기준입니다. 같은 설정으로 제작한 "+cost.samples+"편의 실제 사용액 중앙값을 표시합니다. 제작할 때는 새 견적으로 확인하세요." : "같은 설정으로 제작한 영상이 생기면 예상 크레딧을 표시합니다."));
     const table=el("table"); table.setAttribute("role","table"); table.setAttribute("aria-label","제작 추천 순위");
     const head=table.createTHead().insertRow();
-    const labels=["순위 · 콘티","원문 조회수","충실도","배역 적합도","예상 크레딧"];
+    const labels=["순위 · 사람 원작","원문 조회수","충실도","배역 적합도","예상 크레딧"];
     labels.forEach(t=>{const th=el("th",t);th.scope="col";head.append(th);});
     const body=table.createTBody();
     for (const row of rows) {
@@ -54,8 +54,13 @@
         const td=tr.insertCell(); td.dataset.label=label; return td;
       }
       const title=cell(labels[0]);
-      title.append(el("strong",row.rank+"위 · "+board.title),el("small",board.cast_names.join(" · ")));
+      const original=el("a",board.source_title+" ↗");
+      original.href=board.source_url; original.target="_blank"; original.rel="noopener noreferrer";
+      const heading=el("strong",row.rank+"위 · ");
+      heading.append(original);
+      title.append(heading);
       if (row.source_payoff) title.append(el("p",row.source_payoff,"pick-premise"));
+      title.append(el("small","동물 재연안 · "+board.title+" ("+board.cast_names.join(" · ")+")"));
       const actions=el("div",null,"pick-actions");
       actions.append(button("원작과 콘티 비교",()=>options.open(board.id)));
       if (row.rank<=3) {
