@@ -373,6 +373,7 @@ function sources() {
 }
 
 function render() {
+  NextCutOriginals.unmount();
   main.querySelector("video")?.pause();
   main.replaceChildren();
   for (const button of nav.querySelectorAll("button")) {

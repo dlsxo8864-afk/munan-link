@@ -1,19 +1,19 @@
 (() => {
   "use strict";
   const titles = {
-    ldSVhw1Nv50:"한 바퀴 돌 때마다 바뀌는 드레스", xegBdXXTCo0:"손바닥 정원 안으로 걸어 들어간 남자",
-    "2ONo4fpnhII":"흰옷에 얼룩이 묻자 둘이 옷을 바꿨다", by0Hc7KxSag:"토스트는 왜 매번 탈까?",
-    RdQDxoQf2GQ:"장난감을 다 치우고 겨우 누웠는데", kiCDKZLSlTI:"던진 볼링공이 둥실 떠올랐다",
-    "-BptlQ0ohuE":"부스러기까지 치웠다고 생각한 아들", AWdXMX8BjEE:"흰옷과 흰 소파에 남은 빨간 손자국",
-    OXfD4YIQ0aE:"전자레인지가 돌 동안 집을 다 치웠는데", wCS2x3NtAjA:"앉는 순간 발밑으로 미끄러져 온 의자",
-    i_NUbu_WC3U:"팬 위의 달걀이 사라진 순간", Fwby7vUBXzQ:"침대에서 몰래 과자를 먹은 흔적",
-    stPz9yDqjfI:"종이 한 장에 사과를 올리는 법", "j4-bL6MYQY8":"빈 침대에서 얼굴이 불쑥",
-    vlSOLwPIKNc:"흰옷에 물 한 방울 안 튀기는 법", TeOHydt__Hc:"사탕을 받자 꼬마를 옆구리에 끼고 떠났다",
-    c7CH4XlWlBk:"넘어지는 스탠드를 아무렇지 않게 받는 사람", "DmP-HJ-B3PA":"안대를 내리면 끝날 일이었다",
-    "9SfDEQ7m0kA":"열쇠 숨긴 돌은 대체 어느 돌일까?", vkZZiWFC_oQ:"벤치에서 일어나지 않고 옆자리로",
-    NOf47c048hM:"영화 속 손이 관객의 팝콘까지", O4Eu-e53oOE:"러그의 무늬 속으로 사라진 두 사람",
-    "8WauozQQZrU":"옆사람은 눈동자만 움직였다", C1Cn6mRxst0:"그림에서 빠져나온 피크닉",
-    FY5tGKhGyvI:"폰 보던 아빠와 아기, 동시에 자는 척", UNepVSnH-eM:"가짜 도넛을 건넸다가 얼굴로 받은 접시"
+    "ldSVhw1Nv50":"한 바퀴 돌 때마다 바뀌는 드레스", "xegBdXXTCo0":"손바닥 정원 안으로 걸어 들어간 남자",
+    "2ONo4fpnhII":"흰옷에 얼룩이 묻자 둘이 옷을 바꿨다", "by0Hc7KxSag":"토스트는 왜 매번 탈까?",
+    "RdQDxoQf2GQ":"장난감을 다 치우고 겨우 누웠는데", "kiCDKZLSlTI":"던진 볼링공이 둥실 떠올랐다",
+    "-BptlQ0ohuE":"부스러기까지 치웠다고 생각한 아들", "AWdXMX8BjEE":"흰옷과 흰 소파에 남은 빨간 손자국",
+    "OXfD4YIQ0aE":"전자레인지가 돌 동안 집을 다 치웠는데", "wCS2x3NtAjA":"앉는 순간 발밑으로 미끄러져 온 의자",
+    "i_NUbu_WC3U":"팬 위의 달걀이 사라진 순간", "Fwby7vUBXzQ":"침대에서 몰래 과자를 먹은 흔적",
+    "stPz9yDqjfI":"종이 한 장에 사과를 올리는 법", "j4-bL6MYQY8":"빈 침대에서 얼굴이 불쑥",
+    "vlSOLwPIKNc":"흰옷에 물 한 방울 안 튀기는 법", "TeOHydt__Hc":"사탕을 받자 꼬마를 옆구리에 끼고 떠났다",
+    "c7CH4XlWlBk":"넘어지는 스탠드를 아무렇지 않게 받는 사람", "DmP-HJ-B3PA":"안대를 내리면 끝날 일이었다",
+    "9SfDEQ7m0kA":"열쇠 숨긴 돌은 대체 어느 돌일까?", "vkZZiWFC_oQ":"벤치에서 일어나지 않고 옆자리로",
+    "NOf47c048hM":"영화 속 손이 관객의 팝콘까지", "O4Eu-e53oOE":"러그의 무늬 속으로 사라진 두 사람",
+    "8WauozQQZrU":"옆사람은 눈동자만 움직였다", "C1Cn6mRxst0":"그림에서 빠져나온 피크닉",
+    "FY5tGKhGyvI":"폰 보던 아빠와 아기, 동시에 자는 척", "UNepVSnH-eM":"가짜 도넛을 건넸다가 얼굴로 받은 접시"
   };
   const title = s => titles[s.id] || s.title.replace(/\uFFFC/g,"").trim();
   const el = (tag, cls, value) => {
@@ -30,10 +30,22 @@
   }
   const views = n => Number(n).toLocaleString("ko-KR")+"회";
   const kst = s => new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",dateStyle:"short",timeStyle:"short"}).format(new Date(s));
+  const loaders=new WeakMap();
+  const observer=new IntersectionObserver(entries=>{
+    for (const entry of entries) if (entry.isIntersecting) {
+      observer.unobserve(entry.target);
+      loaders.get(entry.target)?.();
+      loaders.delete(entry.target);
+    }
+  },{rootMargin:"260px"});
   function image(key, alt, ctx, lazy=false) {
     const img=el("img"); img.alt=alt; img.decoding="async";
     if (lazy) img.loading="lazy";
-    if (key) Promise.resolve(ctx.resolve(key)).then(url=>{ img.src=url; }).catch(()=>{img.alt=alt+" · 불러오지 못함";});
+    if (!key) return img;
+    const load=()=>Promise.resolve().then(()=>ctx.resolve(key)).then(url=>{ img.src=url; })
+      .catch(()=>{ img.alt=alt+" · 불러오지 못함"; });
+    if (lazy) { loaders.set(img,load); observer.observe(img); }
+    else load();
     return img;
   }
   function entryActions(row,ctx) {
@@ -86,10 +98,12 @@
   }
   let lastFilter="all";
   function mount(host,ctx) {
-    const rows=ctx.sources.filter(s=>s.eligible && s.url==="https://www.youtube.com/shorts/"+s.id).map(s=>({
-      s, board:ctx.boards.find(b=>b.source_id===s.id && b.beats?.length),
-      film:ctx.films.find(f=>f.source_id===s.id)
-    })).sort((a,b)=>b.s.views-a.s.views);
+    const rows=ctx.sources.filter(s=>s.eligible && s.url==="https://www.youtube.com/shorts/"+s.id).map(s=>{
+      const film=ctx.films.find(f=>f.source_id===s.id);
+      const boards=ctx.boards.filter(b=>b.source_id===s.id && b.beats?.length);
+      const board=boards.find(b=>film && NextCutBoards.matchesEpisode(b,film)) || boards[0];
+      return {s,board,film};
+    }).sort((a,b)=>b.s.views-a.s.views);
     host.classList.add("oc-library"); host.replaceChildren();
     const spotlight=rows.find(r=>r.s.id==="FY5tGKhGyvI" && r.board && r.film) || rows.find(r=>r.board && r.film) || rows.find(r=>r.board);
     if (spotlight) host.append(feature(spotlight,ctx));
@@ -100,6 +114,7 @@
       lastFilter=key;
       for (const b of filters.children) b.setAttribute("aria-pressed",String(b.dataset.kind===key));
       const group=groups.find(g=>g[0]===key)[2];
+      observer.disconnect();
       list.replaceChildren(...group.map(row=>card(row,ctx)));
       if (!group.length) list.append(el("p","oc-empty","이 조건에 맞는 원작이 아직 없습니다."));
     }
@@ -108,5 +123,5 @@
     }
     top.append(heading,filters); host.append(top,list); filter(lastFilter);
   }
-  window.NextCutOriginals={mount,title};
+  window.NextCutOriginals={mount,title,unmount:()=>observer.disconnect()};
 })();

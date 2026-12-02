@@ -42,7 +42,7 @@
 .oc-detail img { width:100%; height:auto; display:block; }
 .oc-card .oc-actions:not(:empty) { margin-top:8px; }
 .oc-home-tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:16px 0; }
-.oc-home-tools [data-start-production] { margin-inline-end:auto; }
+.oc-home-tools .flow-steps { margin:0 auto 0 0; }
 #main>.oc-library { margin-top:18px; }
 @media(max-width:740px) {
   .oc-feature { grid-template-columns:1fr; gap:14px; padding:18px; border-radius:15px; }
@@ -55,4 +55,19 @@
   .oc-shelf-head { margin:22px 0 12px; }
   .oc-grid { gap:12px; }
   .oc-grid .oc-cover { aspect-ratio:2.25; }
+}
+
+@media(max-width:740px) {
+  .oc-library { display:flex; flex-direction:column; }
+  .oc-feature { display:flex; flex-direction:column; align-items:stretch; order:-1; gap:9px; }
+  .oc-feature-copy { display:contents; }
+  .oc-feature .oc-kicker { order:0; }
+  .oc-feature h1 { order:1; }
+  .oc-feature .oc-credit { order:2; }
+  .oc-feature .oc-stage { order:3; margin-top:4px; }
+  .oc-feature .oc-intro { order:4; }
+  .oc-feature .oc-actions { order:5; }
+  .oc-feature .oc-link { order:6; }
+  .oc-home-tools { margin:16px 0 0; }
+  .oc-home-tools .flow-steps { width:100%; }
 }
