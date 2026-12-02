@@ -2,10 +2,10 @@ import { readAsset, readCatalog } from "./private.js";
 
 const main = document.getElementById("main");
 const nav = document.getElementById("nav");
-const tabLabels = { screen: "영상 시사", picks:"제작 추천", boards: "제작 콘티", cast: "출연 동물", sources: "원작 소재" };
+const tabLabels = { sources:"원작 소재", screen: "영상 시사", picks:"제작 추천", boards: "제작 콘티", cast: "출연 동물" };
 const assetPromises = new Map();
 let catalog;
-let active = "screen";
+let active = "sources";
 let selected;
 
 let previousHash = location.hash;
@@ -362,32 +362,14 @@ function cast() {
 }
 
 function sources() {
-  const rows = catalog.sources.filter(s => s.eligible === true);
-  main.append(heading("사람이 연기한 원작", rows.length + "편"));
-  const cards = node("div", "cards");
-  if (!rows.length) cards.append(node("p","notice","이 조건에 해당하는 원작이 없습니다."));
-  for (const source of rows) {
-    const article = node("article", "card source");
-    const title = node("h3");
-    title.append(sourceLink(source.url, source.title));
-    const detail = [source.format];
-    if (Number.isFinite(source.views)) detail.push("조회 " + source.views.toLocaleString("ko-KR") + "회");
-    article.append(node("span", "meta", source.channel), title, node("p", "secondary", detail.filter(Boolean).join(" · ")));
-    if (source.observed_at || source.published_at) article.append(node("p","secondary", [source.published_at ? "게시 " + observedAt(source.published_at).slice(0,10) : "", source.observed_at ? "관측 " + observedAt(source.observed_at) : ""].filter(Boolean).join(" · ")));
-    if (source.source_frames) {
-      const frame = photo(source.source_frames,"사람 원본의 동작과 반전");
-      frame.className = "source-proof";
-      article.append(frame);
-    }
-    if (source.payoff) article.append(node("p","",source.payoff));
-    if (source.selection?.animal_hook) {
-      const adaptation=node("details");
-      adaptation.append(node("summary","","동물로 재연하면"),node("p","",source.selection.animal_hook));
-      article.append(adaptation);
-    }
-    cards.append(article);
-  }
-  main.append(cards);
+  const host=node("div");
+  main.append(host);
+  NextCutOriginals.mount(host,{
+    sources:catalog.sources, boards:catalog.storyboards || [],
+    films:finished().filter(ep=>ep.replay?.length), resolve:asset,
+    watch:ep=>{ choose(ep.id); window.scrollTo(0,0); },
+    compare:board=>{ setPictureHash(board.id,1,true); active="boards"; render(); window.scrollTo(0,0); }
+  });
 }
 
 function render() {
@@ -412,7 +394,7 @@ function buildNav() {
         const params=new URLSearchParams(location.hash.slice(1));
         if (tab!=="boards") { params.delete("b"); params.delete("p"); }
         if (tab==="picks") params.set("r","1"); else params.delete("r");
-        if (["boards","cast","sources"].includes(tab)) params.set("t",tab); else params.delete("t");
+        if (["boards","cast","sources","screen"].includes(tab)) params.set("t",tab); else params.delete("t");
         previousHash="#"+params.toString();
         if (location.hash!==previousHash) history.pushState(null,"",previousHash);
         active = tab; render();
@@ -430,7 +412,7 @@ function selectFromHash() {
   selected = rows.find((ep) => ep.id === requested) || rows.find((ep) => ep.replay?.length) || rows[0];
   const tab=params.get("t");
   active = catalog.storyboards?.some(b=>b.id===params.get("b")) ? "boards" : params.get("r")==="1" ? "picks" :
-    ["boards","cast","sources"].includes(tab) ? tab : "screen";
+    ["boards","cast","sources","screen"].includes(tab) ? tab : requested ? "screen" : "sources";
   previousHash = location.hash;
 }
 
