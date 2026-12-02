@@ -25,6 +25,7 @@
 .picture-review li strong { margin-right: .55rem; }
 .picture-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; margin-top: .65rem; }
 .picture-actions a { display: inline-flex; align-items: center; text-decoration: underline; }
+.picture-actions [hidden] { display: none; }
 .picture-zoom { padding: .5rem; width: fit-content; max-width: 96vw; max-height: 94vh; background: var(--paper); border-radius: .75rem; }
 .picture-zoom img { display: block; width: auto; height: auto; max-height: 78vh; max-width: 90vw; object-fit: contain; }
 .picture-zoom::backdrop { background: rgb(0 0 0 / .75); }

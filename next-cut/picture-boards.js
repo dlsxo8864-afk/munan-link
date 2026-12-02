@@ -13,6 +13,13 @@
     control.onclick = action;
     return control;
   };
+  function matchesEpisode(board, episode) {
+    if (!episode || board.source_id !== (episode.source?.id || episode.source_id)) return false;
+    if (board.episode_id) return board.episode_id === episode.id.replace(/^demo-/,"");
+    const cast=episode.cast || [];
+    return cast.length===board.cast.length && cast.every((animal,i) =>
+      typeof animal==="string" ? animal===board.cast_names[i] : animal.id===board.cast[i]);
+  }
   function enlarge(src, text) {
     const dialog = el("dialog",null,"picture-zoom");
     dialog.setAttribute("aria-label",text);
@@ -75,6 +82,8 @@
     });
     const saveStatus = el("span"); saveStatus.setAttribute("role","status");
     const actions = el("div",null,"picture-actions"); actions.append(download,video,link,saveStatus);
+    const studioLink=el("a","이 콘티의 제작실 열기");
+    if (options.studioHref) actions.prepend(studioLink);
     host.classList.add("picture-board");
     host.replaceChildren(choose,meta,heading,reason,toolbar,comparison,staging,grade,review,actions);
     function change(value,notify=true) {
@@ -104,6 +113,11 @@
       picker.value=board.id; heading.textContent=board.title; reason.textContent=board.reason;
       meta.textContent="무료 콘티 그림 · AI 생성 · "+board.cast_names.join(" · ");
       link.href=board.source_url; saveStatus.textContent="";
+      if (options.studioHref) {
+        const href=options.studioHref(board);
+        if (href) studioLink.href=href; else studioLink.removeAttribute("href");
+        studioLink.hidden=!href;
+      }
       video.hidden=!options.hasVideo?.(board);
       review.open=false;
       const score=board.review;
@@ -126,5 +140,5 @@
     host.replaceChildren(figure("사람 원작",path+"/source",beat.who+" · "+beat.action,direct),
                          figure("동물 AI 콘티",path+"/animal",beat.performance,direct));
   }
-  window.NextCutBoards = {mount,savedPair};
+  window.NextCutBoards = {mount,savedPair,matchesEpisode};
 })();

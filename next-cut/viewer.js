@@ -100,6 +100,7 @@ function choose(id) {
   const params = new URLSearchParams(location.hash.slice(1));
   params.set("v", id);
   params.delete("r");
+  params.delete("t");
   params.delete("b"); params.delete("p");
   const hash = "#" + params.toString();
   if (location.hash !== hash) history.pushState(null, "", hash);
@@ -199,12 +200,12 @@ function screenings() {
     choice.onclick=()=>nav.querySelector('[data-tab="picks"]').click();
     main.append(choice);
   }
-  if (catalog.storyboards?.length) {
+  const match=catalog.storyboards?.find(board=>NextCutBoards.matchesEpisode(board,selected));
+  if (match) {
     const entry=node("button","btn picture-entry","무료 콘티 그림 · 원작과 비교");
     entry.type="button";
     entry.onclick=() => {
-      const match=catalog.storyboards.find(b=>b.episode_id && b.episode_id===selected?.id) || catalog.storyboards.find(b=>!b.episode_id && b.source_id===selected?.source_id) || catalog.storyboards[0];
-      setPictureHash(match.id,1);
+      setPictureHash(match.id,1,true);
       active="boards"; render();
       main.querySelector(".picture-board select")?.focus();
     };
@@ -297,18 +298,18 @@ function compareSource(ep) {
   return panel;
 }
 
-function setPictureHash(id,step) {
+function setPictureHash(id,step,push=false) {
   const params=new URLSearchParams(location.hash.slice(1));
-  params.delete("r");
+  params.delete("r"); params.delete("t");
   params.set("b",id); params.set("p",String(step));
   previousHash="#"+params.toString();
-  history.replaceState(null,"",previousHash);
+  if (location.hash!==previousHash) history[push ? "pushState" : "replaceState"](null,"",previousHash);
 }
 function picks() {
   main.append(heading("제작 추천 순위",(catalog.production_picks?.rows?.length || 0)+"편"));
   const list=node("section"); main.append(list);
   NextCutPicks.mount(list,catalog.production_picks,catalog.storyboards || [],{resolve:asset,
-    open:id=>{setPictureHash(id,1); active="boards"; render(); window.scrollTo(0,0);}});
+    open:id=>{setPictureHash(id,1,true); active="boards"; render(); window.scrollTo(0,0);}});
 }
 function boards() {
   main.append(heading(tabLabels.boards, catalog.storyboards?.length ? "그림 "+catalog.storyboards.length+"편" : catalog.episodes.length + "편"));
@@ -321,7 +322,7 @@ function boards() {
     host.setAttribute("aria-label","무료 콘티 그림");
     main.append(host);
     const params=new URLSearchParams(location.hash.slice(1));
-    const film=board=>finished().find(ep=>(board.episode_id ? ep.id===board.episode_id : ep.source_id===board.source_id) && ep.replay?.length);
+    const film=board=>finished().find(ep=>ep.replay?.length && NextCutBoards.matchesEpisode(board,ep));
     NextCutBoards.mount(host,catalog.storyboards,{boardId:params.get("b"),step:Number(params.get("p")),
                         resolve:asset,onChange:setPictureHash,hasVideo:board=>Boolean(film(board)),
                         play:board=>{ const ep=film(board); if(ep){choose(ep.id); window.scrollTo(0,0);} }});
@@ -409,7 +410,9 @@ function buildNav() {
         const params=new URLSearchParams(location.hash.slice(1));
         if (tab!=="boards") { params.delete("b"); params.delete("p"); }
         if (tab==="picks") params.set("r","1"); else params.delete("r");
-        previousHash="#"+params.toString(); history.replaceState(null,"",previousHash);
+        if (["boards","cast","sources"].includes(tab)) params.set("t",tab); else params.delete("t");
+        previousHash="#"+params.toString();
+        if (location.hash!==previousHash) history.pushState(null,"",previousHash);
         active = tab; render();
       }
     };
@@ -423,7 +426,9 @@ function selectFromHash() {
   const params = new URLSearchParams(location.hash.slice(1));
   const requested = params.get("v");
   selected = rows.find((ep) => ep.id === requested) || rows.find((ep) => ep.replay?.length) || rows[0];
-  active = catalog.storyboards?.some(b=>b.id===params.get("b")) ? "boards" : params.get("r")==="1" ? "picks" : "screen";
+  const tab=params.get("t");
+  active = catalog.storyboards?.some(b=>b.id===params.get("b")) ? "boards" : params.get("r")==="1" ? "picks" :
+    ["boards","cast","sources"].includes(tab) ? tab : "screen";
   previousHash = location.hash;
 }
 
