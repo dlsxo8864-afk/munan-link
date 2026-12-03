@@ -429,7 +429,7 @@ function selectFromHash() {
   selected = rows.find((ep) => ep.id === requested) || rows.find((ep) => ep.replay?.length) || rows[0];
   const tab=params.get("t");
   active = catalog.storyboards?.some(b=>b.id===params.get("b")) ? "boards" : params.get("r")==="1" ? "picks" :
-    ["boards","cast","sources","screen","inbox"].includes(tab) ? tab : requested ? "screen" : "sources";
+    ["boards","cast","sources","screen","inbox","picks"].includes(tab) ? tab : requested ? "screen" : "sources";
   previousHash = location.hash;
 }
 
