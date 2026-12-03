@@ -21,11 +21,21 @@
     if (item.creator) meta.append(node("span",item.creator));
     const title=node("h2"); title.append(link(item.title || item.id,item.url));
     article.append(meta,title);
+    if (Number.isFinite(item.likes) || Number.isFinite(item.views)) {
+      const metrics=[];
+      if (Number.isFinite(item.views)) metrics.push("조회수 "+item.views.toLocaleString("ko-KR")+"회");
+      if (Number.isFinite(item.likes)) metrics.push("좋아요 "+item.likes.toLocaleString("ko-KR")+"개");
+      if (item.observed_at) metrics.push(new Date(item.observed_at).toLocaleDateString("ko-KR",{timeZone:"Asia/Seoul"})+" 확인");
+      article.append(node("p",metrics.join(" · ")));
+    }
     if (item.reason) article.append(node("p",item.reason));
     if (item.beats?.length) {
       const moments=node("details"); moments.append(node("summary","관찰한 동작 "+item.beats.length+"개"));
       const list=node("ol");
-      for (const beat of item.beats) list.append(node("li",beat.at+"초 · "+beat.action));
+      for (const beat of item.beats) {
+        const times=Number.isFinite(beat.guide_at) ? "원작 "+beat.at+"초 → 가이드 "+beat.guide_at+"초" : beat.at+"초";
+        list.append(node("li",times+" · "+beat.action));
+      }
       moments.append(list); article.append(moments);
     }
     if (item.status!=="ready") return article;
@@ -76,7 +86,7 @@
       const button=node("button",label+" "+count);
       button.type="button"; button.dataset.status=key; button.onclick=()=>show(key); filters.append(button);
     }
-    host.append(filters,list); show("all");
+    host.append(filters,list); show(items.some(i=>i.status==="ready") ? "ready" : "all");
   }
   window.NextCutReels={mount};
 })();
