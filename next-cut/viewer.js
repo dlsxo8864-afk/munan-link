@@ -382,8 +382,13 @@ function render() {
   }
   if (active==="inbox") {
     const host=node("section"); main.append(host);
-    const reel=new URLSearchParams(location.hash.slice(1)).get("reel");
-    NextCutReels.mount(host,catalog.inbox || [],[],catalog.inbox_remaining,asset,reel);
+    const params=new URLSearchParams(location.hash.slice(1));
+    NextCutReels.mount(host,catalog.inbox || [],[],catalog.inbox_remaining,asset,params.get("reel"),params.get("batch"),batch=>{
+      params.delete("reel");
+      if (batch) params.set("batch",batch); else params.delete("batch");
+      previousHash="#"+params.toString();
+      if (location.hash!==previousHash) history.pushState(null,"",previousHash);
+    });
   } else ({ screen: screenings, picks, boards, cast, sources })[active]();
   document.title = tabLabels[active] + " · 다음 컷";
 }
@@ -397,7 +402,7 @@ function buildNav() {
     btn.onclick = () => {
       if (active !== tab) {
         const params=new URLSearchParams(location.hash.slice(1));
-        if (tab!=="inbox") params.delete("reel");
+        if (tab!=="inbox") { params.delete("reel"); params.delete("batch"); }
         if (tab!=="boards") { params.delete("b"); params.delete("p"); }
         if (tab==="picks") params.set("r","1"); else params.delete("r");
         if (["boards","cast","sources","screen","inbox"].includes(tab)) params.set("t",tab); else params.delete("t");
