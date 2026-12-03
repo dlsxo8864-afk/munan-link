@@ -55,3 +55,18 @@ input::placeholder,textarea::placeholder { color: var(--muted); opacity: 1; }
 }
 
 .source-proof { display: block; width: min(100%, 384px); height: auto; margin-block: .5rem; }
+.reel-inbox { margin:22px 0; }
+.inbox-filters,.inbox-meta { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:12px 0; }
+.inbox-filters button { border:1px solid var(--line); border-radius:24px; padding:7px 14px; background:var(--card); color:var(--ink); cursor:pointer; }
+.inbox-filters [aria-pressed=true] { color:white; background:var(--forest); }
+.inbox-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr)); align-items:start; gap:12px; }
+.inbox-card { min-width:0; padding:16px; border:1px solid var(--line); border-radius:12px; background:var(--card); overflow-wrap:anywhere; }
+.inbox-card h2 { font-size:1.15rem; line-height:1.38; margin:6px 0; }
+.inbox-card p,.inbox-card li,.inbox-card summary,.inbox-card label { font-size:.89rem; }
+.inbox-card a { color:var(--forest); text-underline-offset:3px; }
+.inbox-card summary { align-content:center; cursor:pointer; font-weight:650; }
+.inbox-card textarea { display:block; width:100%; box-sizing:border-box; margin:5px 0 9px; padding:9px; border:1px solid var(--line); border-radius:5px; font:inherit; }
+.inbox-card button,.inbox-card details>a { display:inline-flex; align-items:center; margin:2px 8px 2px 0; }
+.inbox-meta { margin:0; font-size:.81rem; color:var(--muted); }
+.inbox-meta strong { color:var(--green); }
+.inbox-card>a[download] { display:inline-flex; align-items:center; font-weight:700; }

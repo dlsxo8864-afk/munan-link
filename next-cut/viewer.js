@@ -2,7 +2,7 @@ import { readAsset, readCatalog } from "./private.js";
 
 const main = document.getElementById("main");
 const nav = document.getElementById("nav");
-const tabLabels = { sources:"원작 소재", screen: "영상 시사", picks:"제작 추천", boards: "제작 콘티", cast: "출연 동물" };
+const tabLabels = { sources:"원작 소재", inbox:"받은 릴스", screen: "영상 시사", picks:"제작 추천", boards: "제작 콘티", cast: "출연 동물" };
 const assetPromises = new Map();
 let catalog;
 let active = "sources";
@@ -380,7 +380,10 @@ function render() {
     if (button.dataset.tab === active) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   }
-  ({ screen: screenings, picks, boards, cast, sources })[active]();
+  if (active==="inbox") {
+    const host=node("section"); main.append(host);
+    NextCutReels.mount(host,catalog.inbox || [],[],catalog.inbox_remaining);
+  } else ({ screen: screenings, picks, boards, cast, sources })[active]();
   document.title = tabLabels[active] + " · 다음 컷";
 }
 
@@ -395,7 +398,7 @@ function buildNav() {
         const params=new URLSearchParams(location.hash.slice(1));
         if (tab!=="boards") { params.delete("b"); params.delete("p"); }
         if (tab==="picks") params.set("r","1"); else params.delete("r");
-        if (["boards","cast","sources","screen"].includes(tab)) params.set("t",tab); else params.delete("t");
+        if (["boards","cast","sources","screen","inbox"].includes(tab)) params.set("t",tab); else params.delete("t");
         previousHash="#"+params.toString();
         if (location.hash!==previousHash) history.pushState(null,"",previousHash);
         active = tab; render();
@@ -413,7 +416,7 @@ function selectFromHash() {
   selected = rows.find((ep) => ep.id === requested) || rows.find((ep) => ep.replay?.length) || rows[0];
   const tab=params.get("t");
   active = catalog.storyboards?.some(b=>b.id===params.get("b")) ? "boards" : params.get("r")==="1" ? "picks" :
-    ["boards","cast","sources","screen"].includes(tab) ? tab : requested ? "screen" : "sources";
+    ["boards","cast","sources","screen","inbox"].includes(tab) ? tab : requested ? "screen" : "sources";
   previousHash = location.hash;
 }
 
