@@ -38,10 +38,10 @@
     const rows=ranking?.rows || [];
     if (!rows.length) { host.append(el("p","컷별 원작 대조가 끝난 콘티가 여기에 모입니다.")); return; }
     const byId=new Map(boards.map(b=>[b.id,b]));
-    const explain=el("details"), cost=ranking.estimate;
+    const explain=el("details");
     explain.append(el("summary","순위와 예상 크레딧 산정 방법"),
       el("p","모든 컷과 다섯 항목이 80점 이상인 편이 먼저입니다. 보완할 편끼리는 남은 컷 수와 항목 수를 먼저 비교합니다. 같은 조건에서는 충실도 평균 50%, 이 목록 최고 조회수 대비 원문 조회수 30%, AI 배역 적합도 20%를 합산합니다."),
-      el("p",cost?.samples ? "영상 한 편은 8초·720p 기준입니다. 같은 설정으로 제작한 "+cost.samples+"편의 실제 사용액 중앙값을 표시합니다. 제작할 때는 새 견적으로 확인하세요." : "같은 설정으로 제작한 영상이 생기면 예상 크레딧을 표시합니다."));
+      el("p","재연 길이는 원작에서 준비 동작부터 마지막 반응까지 걸린 시간입니다. 같은 길이·모델·해상도로 제작한 기록이 있는 편은 실제 사용액의 중앙값을 보여 줍니다. 나머지는 제작실에서 견적을 받을 수 있습니다."));
     const table=el("table"); table.setAttribute("role","table"); table.setAttribute("aria-label","제작 추천 순위");
     const head=table.createTHead().insertRow();
     const labels=["순위 · 사람 원작","원문 조회수","충실도","배역 적합도","예상 크레딧"];
@@ -78,7 +78,11 @@
         [row.weak_cuts.length ? row.weak_cuts.join("·")+"컷" : "",row.weak_criteria.map(k=>names[k]).join("·")].filter(Boolean).join(" / ")+" 보완"));
       const casting=cell(labels[3]), why=el("details");
       why.append(el("summary",row.cast_fit+"점"),el("p",row.cast_reason)); casting.append(why);
-      cell(labels[4]).append(el("strong",row.estimated_credits==null ? "산정 전" : number.format(row.estimated_credits)+" cr"));
+      const cost=cell(labels[4]), timing=row.source_window;
+      const matched=Number.isFinite(row.planned_seconds) && row.cost_samples>0 && Number.isFinite(row.estimated_credits);
+      cost.append(el("strong",matched ? number.format(row.estimated_credits)+" cr 예상" : "새 견적 필요"));
+      if (timing) cost.append(el("small","재연 "+number.format(timing.seconds)+"초 · 원작 "+number.format(timing.start)+"–"+number.format(timing.end)+"초"));
+      if (matched) cost.append(el("small","같은 설정으로 제작한 "+row.cost_samples+"편 기준"));
     }
     host.append(explain,table);
   }

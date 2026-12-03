@@ -77,6 +77,12 @@ function sourceLink(url, title) {
 
 function storyboard(ep) {
   const beats = node("dl", "beats");
+  if (ep.plan_timing) {
+    const item = node("div"), timing = ep.plan_timing;
+    item.append(node("dt", "", ep.video ? "재제작 계획" : "제작 계획"),
+      node("dd", "", timing.seconds+"초 · 원작 "+timing.start+"–"+timing.end+"초"));
+    beats.append(item);
+  }
   for (const [field, label] of [["hook", "첫 장면"], ["setup", "기대"], ["payoff", "반전"]]) {
     if (!ep[field]) continue;
     const item = node("div");
@@ -144,7 +150,7 @@ function videoPlayer(ep) {
   const title = node("div");
   title.append(node("h2", "", ep.title));
   const seconds = Number(ep.seconds);
-  const details = [Number.isFinite(seconds) && seconds > 0 ? seconds.toFixed(1) + "초" : "", ...(ep.cast || [])];
+  const details = [Number.isFinite(seconds) && seconds > 0 ? "기존 시안 "+seconds.toLocaleString("ko-KR",{maximumFractionDigits:2})+"초" : "", ...(ep.cast || [])];
   title.append(node("p", "", details.filter(Boolean).join(" · ")));
   title.append(node("p", "review-status", reviewState(ep)));
   const download = node("a", "download", "MP4 저장 ↓");
@@ -267,7 +273,7 @@ function compareSource(ep) {
   if (ep.source_observed) metadata.push(observedAt(ep.source_observed)+" 관측");
   panel.append(node("p","secondary",metadata.filter(Boolean).join(" · ")));
   if (Number.isFinite(ep.source_end))
-    panel.append(node("p","secondary","영상 생성에 사용한 원본 구간 " + ep.source_start + "–" + ep.source_end + "초"));
+    panel.append(node("p","secondary",(ep.video ? "기존 시안과 비교하는 원작 구간 " : "재연할 원작 구간 ") + ep.source_start + "–" + ep.source_end + "초"));
   const anchor = sourceLink(ep.source_url, ep.source_title + " ↗");
   panel.append(anchor);
   const id = /^https:\/\/www\.youtube\.com\/shorts\/([\w-]{11})(?:[/?#]|$)/.exec(ep.source_url || "")?.[1];
