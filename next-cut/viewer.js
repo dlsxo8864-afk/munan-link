@@ -382,7 +382,7 @@ function render() {
   }
   if (active==="inbox") {
     const host=node("section"); main.append(host);
-    NextCutReels.mount(host,catalog.inbox || [],[],catalog.inbox_remaining);
+    NextCutReels.mount(host,catalog.inbox || [],[],catalog.inbox_remaining,asset);
   } else ({ screen: screenings, picks, boards, cast, sources })[active]();
   document.title = tabLabels[active] + " · 다음 컷";
 }

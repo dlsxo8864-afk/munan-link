@@ -14,13 +14,56 @@
     else { a.target="_blank"; a.rel="noopener noreferrer"; }
     return a;
   }
-  function card(item, portraits, remaining) {
+  function previewPlayer(item, resolveAsset) {
+    const section=node("section",null,"inbox-preview");
+    const clip=item.preview;
+    const play=node("button","동물 시안 재생 · "+Number(clip.seconds.toFixed(1))+"초","oc-button");
+    play.type="button";
+    const video=node("video");
+    video.controls=true;
+    video.muted=true;
+    video.playsInline=true;
+    video.hidden=true;
+    video.setAttribute("aria-label",item.title+" 동물 시안");
+    const error=node("p");
+    error.setAttribute("role","status");
+    error.hidden=true;
+    const failed=()=>{
+      video.hidden=true;
+      play.hidden=false;
+      play.disabled=false;
+      play.textContent="시안 다시 열기";
+      error.textContent="영상을 불러오지 못했습니다. 연결을 확인한 뒤 다시 열어 주세요.";
+      error.hidden=false;
+    };
+    video.onerror=failed;
+    play.onclick=async()=>{
+      play.disabled=true;
+      play.textContent="시안 불러오는 중";
+      error.hidden=true;
+      try {
+        const url=clip.asset ? await resolveAsset(clip.asset) : clip.url;
+        if (!section.isConnected) return;
+        video.src=url;
+        video.hidden=false;
+        play.hidden=true;
+        video.focus();
+        // Native controls remain available when a browser requires a second tap.
+        await video.play().catch(e=>{ if(e.name!=="NotAllowedError" && e.name!=="AbortError") failed(); });
+      } catch { failed(); }
+    };
+    section.append(play,video,error);
+    if (clip.note) section.append(node("p",clip.note));
+    return section;
+  }
+  function card(item, portraits, remaining, resolveAsset) {
     const article=node("article",null,"inbox-card");
     const meta=node("div",null,"inbox-meta");
-    meta.append(node("strong",labels[item.status] || labels.hold));
+    meta.append(node("strong",item.preview ? "동물 시안 · 검수 중" : labels[item.status] || labels.hold));
     if (item.creator) meta.append(node("span",item.creator));
     const title=node("h2"); title.append(link(item.title || item.id,item.url));
     article.append(meta,title);
+    if (item.preview) article.append(previewPlayer(item,resolveAsset));
     if (Number.isFinite(item.likes) || Number.isFinite(item.views)) {
       const metrics=[];
       if (Number.isFinite(item.views)) metrics.push("조회수 "+item.views.toLocaleString("ko-KR")+"회");
@@ -69,7 +112,7 @@
     if (item.pack_url) article.append(link("이 편의 제작 ZIP 받기",item.pack_url,true));
     return article;
   }
-  function mount(host,items,cast=[],remaining=null) {
+  function mount(host,items,cast=[],remaining=null,resolveAsset=null) {
     host.className="reel-inbox";
     host.replaceChildren(node("h1","받은 릴스"));
     const portraits=new Map(cast.map(a=>[a.id,a.image_url]));
@@ -78,7 +121,7 @@
     function show(key) {
       for (const b of filters.children) b.setAttribute("aria-pressed",String(b.dataset.status===key));
       const rows=key==="all" ? items : items.filter(i=>i.status===key);
-      list.replaceChildren(...rows.map(item=>card(item,portraits,remaining)));
+      list.replaceChildren(...rows.map(item=>card(item,portraits,remaining,resolveAsset)));
       if (!rows.length) list.append(node("p",key==="all" ? "아직 받은 릴스가 없습니다." : labels[key]+" 상태인 릴스가 없습니다."));
     }
     for (const [key,label] of options) {
