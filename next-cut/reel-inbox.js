@@ -112,16 +112,17 @@
     if (item.pack_url) article.append(link("이 편의 제작 ZIP 받기",item.pack_url,true));
     return article;
   }
-  function mount(host,items,cast=[],remaining=null,resolveAsset=null) {
+  function mount(host,items,cast=[],remaining=null,resolveAsset=null,selectedId=null) {
     host.className="reel-inbox";
     host.replaceChildren(node("h1","받은 릴스"));
     const portraits=new Map(cast.map(a=>[a.id,a.image_url]));
     const filters=node("div",null,"inbox-filters"), list=node("div",null,"inbox-grid");
     const options=[["all","전체"],...Object.entries(labels)];
-    function show(key) {
+    function show(key,first=null) {
       for (const b of filters.children) b.setAttribute("aria-pressed",String(b.dataset.status===key));
       const rows=key==="all" ? items : items.filter(i=>i.status===key);
-      list.replaceChildren(...rows.map(item=>card(item,portraits,remaining,resolveAsset)));
+      const ordered=first ? [first,...rows.filter(item=>item!==first)] : rows;
+      list.replaceChildren(...ordered.map(item=>card(item,portraits,remaining,resolveAsset)));
       if (!rows.length) list.append(node("p",key==="all" ? "아직 받은 릴스가 없습니다." : labels[key]+" 상태인 릴스가 없습니다."));
     }
     for (const [key,label] of options) {
@@ -129,7 +130,10 @@
       const button=node("button",label+" "+count);
       button.type="button"; button.dataset.status=key; button.onclick=()=>show(key); filters.append(button);
     }
-    host.append(filters,list); show(items.some(i=>i.status==="ready") ? "ready" : "all");
+    host.append(filters,list);
+    const selected=items.find(item=>item.id===selectedId);
+    show(selected?.status || (items.some(i=>i.status==="ready") ? "ready" : "all"),selected);
+    if (selected) window.scrollTo(0,0);
   }
   window.NextCutReels={mount};
 })();
