@@ -374,7 +374,7 @@ function sources() {
 
 function render() {
   NextCutOriginals.unmount();
-  main.querySelector("video")?.pause();
+  main.querySelectorAll("video").forEach(video=>video.pause());
   main.replaceChildren();
   for (const button of nav.querySelectorAll("button")) {
     if (button.dataset.tab === active) button.setAttribute("aria-current", "page");

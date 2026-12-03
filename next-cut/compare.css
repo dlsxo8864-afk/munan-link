@@ -9,8 +9,8 @@
   display: block; width: 100%; height: auto; aspect-ratio: 9/16; max-height: 53vh;
   max-width: none; margin: 0; border: 0; border-radius: 0; object-fit: contain; background: #11261d;
 }
-.sync-controls { padding: 9px 10px 0; display: grid; grid-template-columns: auto minmax(40px,1fr); column-gap: 10px; align-items: center; }
-.sync-toggle { min-height: 44px; padding: 3px 12px; color: white; border: 0; border-radius: 7px; background: #194a37; font: inherit; font-size: 13px; font-weight: 750; cursor: pointer; }
+.sync-controls { padding: 9px 10px 0; display: grid; grid-template-columns: auto auto minmax(40px,1fr); column-gap: 8px; align-items: center; }
+.sync-toggle,.sync-sound { min-height: 44px; padding: 3px 10px; color: white; border: 0; border-radius: 7px; background: #194a37; font: inherit; font-size: 13px; font-weight: 750; cursor: pointer; }
 .sync-seek { width: 100%; min-width: 0; min-height: 44px; accent-color: #194a37; cursor: pointer; }
 .sync-clock { grid-column: 1/-1; padding-top: 4px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .sync-message { margin: 0; padding: 3px 10px 9px; color: #485e50; font-size: 12px; }

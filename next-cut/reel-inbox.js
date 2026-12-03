@@ -21,7 +21,6 @@
     play.type="button";
     const video=node("video");
     video.controls=true;
-    video.muted=true;
     video.playsInline=true;
     video.hidden=true;
     video.setAttribute("aria-label",item.title+" 동물 시안");
@@ -38,6 +37,8 @@
     };
     video.onerror=failed;
     play.onclick=async()=>{
+      const group=section.closest(".inbox-grid");
+      group.dataset.requestedPreview=item.id;
       play.disabled=true;
       play.textContent="시안 불러오는 중";
       error.hidden=true;
@@ -48,10 +49,16 @@
         video.hidden=false;
         play.hidden=true;
         video.focus();
-        // Native controls remain available when a browser requires a second tap.
-        await video.play().catch(e=>{ if(e.name!=="NotAllowedError" && e.name!=="AbortError") failed(); });
+        if (group.dataset.requestedPreview!==item.id) return;
+        await video.play().catch(e=>{
+          if (e.name==="NotAllowedError") {
+            error.textContent="영상 안의 재생 버튼을 누르면 소리와 함께 재생됩니다.";
+            error.hidden=false;
+          } else if (e.name!=="AbortError") failed();
+        });
       } catch { failed(); }
     };
+    video.onplay=()=>{ error.hidden=true; };
     section.append(play,video,error);
     if (clip.note) section.append(node("p",clip.note));
     return section;
@@ -62,6 +69,7 @@
     meta.append(node("strong",item.preview ? "동물 시안 · 검수 중" : labels[item.status] || labels.hold));
     if (item.creator) meta.append(node("span",item.creator));
     const title=node("h2"); title.append(link(item.title || item.id,item.url));
+    article.dataset.reel=item.id;
     article.append(meta,title);
     if (item.preview) article.append(previewPlayer(item,resolveAsset));
     if (Number.isFinite(item.likes) || Number.isFinite(item.views)) {
@@ -117,11 +125,16 @@
     host.replaceChildren(node("h1","받은 릴스"));
     const portraits=new Map(cast.map(a=>[a.id,a.image_url]));
     const filters=node("div",null,"inbox-filters"), list=node("div",null,"inbox-grid");
+    list.addEventListener("play",event=>{
+      list.dataset.requestedPreview=event.target.closest(".inbox-card").dataset.reel;
+      list.querySelectorAll("video").forEach(video=>{ if (video!==event.target) video.pause(); });
+    },true);
     const options=[["all","전체"],...Object.entries(labels)];
     function show(key,first=null) {
       for (const b of filters.children) b.setAttribute("aria-pressed",String(b.dataset.status===key));
       const rows=key==="all" ? items : items.filter(i=>i.status===key);
       const ordered=first ? [first,...rows.filter(item=>item!==first)] : rows;
+      list.querySelectorAll("video").forEach(video=>video.pause());
       list.replaceChildren(...ordered.map(item=>card(item,portraits,remaining,resolveAsset)));
       if (!rows.length) list.append(node("p",key==="all" ? "아직 받은 릴스가 없습니다." : labels[key]+" 상태인 릴스가 없습니다."));
     }
