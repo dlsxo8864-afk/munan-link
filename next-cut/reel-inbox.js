@@ -1,6 +1,7 @@
 (() => {
   "use strict";
   const labels = {ready:"영상화 준비", hold:"확인 대기", reference:"연출 참고"};
+  const seconds = value=>value.toLocaleString("ko-KR",{maximumFractionDigits:2})+"초";
   const node = (tag, text, cls) => {
     const element = document.createElement(tag);
     if (text != null) element.textContent = text;
@@ -72,6 +73,24 @@
     const title=node("h2"); title.append(link(item.title || item.id,item.url));
     article.dataset.reel=item.id;
     article.append(meta,title);
+    const planned=Number.isFinite(item.planned_seconds) && item.planned_seconds>0;
+    const quoted=item.quote_status==="quoted" && Number.isFinite(item.credits) && item.credits>0;
+    if (item.status==="ready" || planned) {
+      const length=planned ? seconds(item.planned_seconds) : "미정";
+      const cost=quoted ? item.credits.toLocaleString("ko-KR")+" 크레딧" : "미산정";
+      article.append(node("p","권장 제작 길이 "+length+" · 예상 비용 "+cost));
+      if (item.timing_note) article.append(node("p",item.timing_note));
+      if (item.segments?.length) {
+        const timeline=node("details");
+        timeline.append(node("summary","제작 구간 "+item.segments.length+"개"));
+        const parts=node("ol");
+        for (const segment of item.segments) {
+          parts.append(node("li","원작 "+seconds(segment.start)+" ~ "+seconds(segment.end)+" · 제작 "+seconds(segment.seconds)));
+        }
+        timeline.append(parts);
+        article.append(timeline);
+      }
+    }
     if (item.preview) article.append(previewPlayer(item,resolveAsset));
     if (Number.isFinite(item.likes) || Number.isFinite(item.views)) {
       const metrics=[];
@@ -91,7 +110,7 @@
       moments.append(list); article.append(moments);
     }
     if (item.status!=="ready") return article;
-    const materials=node("details"); materials.append(node("summary","배역 · 지문 · 예상 비용"));
+    const materials=node("details"); materials.append(node("summary","배역 · 생성 지문 · 제작 자료"));
     const cast=node("ul");
     for (const animal of item.cast) {
       const li=node("li",[animal.name || animal.id,animal.role].filter(Boolean).join(" · "));
@@ -99,8 +118,8 @@
       if (portrait) li.append(" ",link("원화 받기",portrait,true));
       cast.append(li);
     }
-    materials.append(cast,node("p",item.credits==null ? "예상 비용 미확인" : "예상 비용 "+item.credits+" 크레딧"));
-    if (Number.isFinite(remaining) && Number.isFinite(item.credits)) {
+    materials.append(cast);
+    if (Number.isFinite(remaining) && quoted) {
       const shortfall=Math.round((item.credits-remaining)*100)/100;
       materials.append(node("p","프로젝트 잔여 "+remaining+" 크레딧 · "+
         (shortfall>0 ? "예상액 대비 "+shortfall+" 크레딧 부족" : "예상액 범위 안")));
