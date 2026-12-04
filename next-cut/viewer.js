@@ -2,7 +2,7 @@ import { readAsset, readCatalog } from "./private.js";
 
 const main = document.getElementById("main");
 const nav = document.getElementById("nav");
-const tabLabels = { preview:"완료 영상", sources:"원작 소재", inbox:"받은 릴스", screen: "영상 시사", picks:"제작 추천", boards: "제작 콘티", cast: "출연 동물" };
+const tabLabels = { preview:"영상 검수", sources:"원작 소재", inbox:"받은 릴스", screen: "영상 시사", picks:"제작 추천", boards: "제작 콘티", cast: "출연 동물" };
 const assetPromises = new Map();
 let catalog;
 let active = "sources";
@@ -57,7 +57,9 @@ function reviewPlaylist() {
       seconds:ep.seconds, note:ep.review_note || reviewState(ep)});
   }
   const order = new Set([...(catalog.quick_order || []), ...playable.keys()]);
-  return [...order].filter(id => playable.has(id)).map(id => playable.get(id));
+  return [...order].filter(id => playable.has(id)).map(id => ({
+    ...playable.get(id), editorial:catalog.editorial?.[id]
+  }));
 }
 
 function reviewUrl(fields) {

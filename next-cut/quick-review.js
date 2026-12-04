@@ -28,6 +28,7 @@
     const root = node("section", "quick-review");
     const player = node("div", "qr-player");
     let video;
+    let candidateVideo;
     let disposed = false;
     let attempt = 0;
 
@@ -43,6 +44,7 @@
       if (disposed) return;
       disposed = true;
       stopVideo();
+      candidateVideo?.pause();
       root.remove();
       mounted.delete(host);
     }
@@ -78,7 +80,50 @@
       linkField.hidden = true;
       linkField.setAttribute("aria-label", "현재 영상 검수 링크");
       player.append(feedback, linkField);
-      if (selected.note) player.append(node("p", "qr-note", selected.note));
+      if (selected.editorial) {
+        const audit = selected.editorial;
+        const block = node("section", "qr-audit");
+        block.append(node("strong", null, audit.label), node("p", null, audit.finding), node("p", null, audit.fix));
+        const details = node("details");
+        details.append(node("summary", null, "같은 시각의 원작과 시안 보기"));
+        const picture = node("img");
+        picture.alt = selected.title + "의 같은 시각 장면 비교. 왼쪽은 사람 원작, 오른쪽은 동물 시안.";
+        details.ontoggle = async () => {
+          if (!details.open || picture.hasAttribute("src")) return;
+          try {
+            const url = await resolveAsset(audit.asset);
+            if (!disposed) picture.src = url;
+          } catch {
+            picture.alt = "장면을 불러오지 못했습니다. 접었다가 다시 열어 주세요.";
+          }
+        };
+        details.append(picture);
+        block.append(details);
+        if (audit.candidate) {
+          const candidate = node("details");
+          candidate.append(node("summary", null, "무료 재편집 시안 보기"), node("p", null, audit.candidate_note));
+          const alternative = node("video");
+          candidateVideo = alternative;
+          alternative.controls = true;
+          alternative.playsInline = true;
+          alternative.preload = "none";
+          alternative.setAttribute("aria-label", selected.title + " 무료 재편집 시안");
+          alternative.onplay = () => video?.pause();
+          candidate.ontoggle = async () => {
+            if (!candidate.open) { alternative.pause(); return; }
+            if (alternative.hasAttribute("src")) return;
+            try {
+              const url = await resolveAsset(audit.candidate);
+              if (!disposed) alternative.src = url;
+            } catch {
+              alternative.setAttribute("aria-label", "재편집 시안을 불러오지 못했습니다. 다시 열어 주세요.");
+            }
+          };
+          candidate.append(alternative);
+          block.append(candidate);
+        }
+        player.append(block);
+      } else if (selected.note) player.append(node("p", "qr-note", selected.note));
       copy.onclick = async () => {
         const url = makeLink(selected.id);
         try {
@@ -127,6 +172,7 @@
         let hasPlayed = false;
         media.onplaying = () => {
           if (!current()) return;
+          candidateVideo?.pause();
           hasPlayed = true;
           overlayState("playing");
         };
@@ -191,7 +237,9 @@
         link.href = makeLink(item.id);
         link.dataset.clip = item.id;
         if (item === selected) link.setAttribute("aria-current", "true");
-        link.append(node("span", null, item.title), node("span", "qr-duration", seconds(item.seconds)));
+        const title = node("span", null, item.title);
+        if (item.editorial) title.append(node("small", "qr-assessment", item.editorial.label));
+        link.append(title, node("span", "qr-duration", seconds(item.seconds)));
         link.onclick = event => {
           if (event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
           event.preventDefault();

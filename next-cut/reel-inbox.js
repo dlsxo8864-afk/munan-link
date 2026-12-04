@@ -63,7 +63,7 @@
     section.append(play,video,error);
     const direct=previewLink?.(item.id);
     if (direct) {
-      const anchor=link("완료 영상 바로보기",direct);
+      const anchor=link("검수 영상 바로보기",direct);
       anchor.className="oc-button";
       if (anchor.origin===location.origin) anchor.removeAttribute("target");
       section.append(anchor);

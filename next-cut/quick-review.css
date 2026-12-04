@@ -75,6 +75,12 @@
 .qr-link-field { width: 100%; padding: 7px; font: inherit; }
 .qr-note, .qr-feedback { margin: 8px 0 0; color: var(--muted); font-size: .92rem; }
 .qr-feedback:empty { margin: 0; }
+.qr-audit { margin-top: 14px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+.qr-audit p { margin: 6px 0; }
+.qr-audit summary { align-content: center; min-height: 44px; cursor: pointer; font-weight: 650; }
+.qr-audit img { display: block; max-width: 100%; height: auto; margin-inline: auto; }
+.qr-audit video { display: block; width: 100%; max-height: 65vh; background: #101713; }
+.qr-assessment { display: block; color: #704020; font-weight: 600; }
 .qr-list-panel h2 { margin: 0 0 8px; font-size: 1.05rem; }
 .qr-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .qr-item { justify-content: space-between; padding: 8px 12px; text-decoration: none; }
