@@ -2,11 +2,13 @@ import { readAsset, readCatalog } from "./private.js";
 
 const main = document.getElementById("main");
 const nav = document.getElementById("nav");
-const tabLabels = { sources:"원작 소재", inbox:"받은 릴스", screen: "영상 시사", picks:"제작 추천", boards: "제작 콘티", cast: "출연 동물" };
+const tabLabels = { preview:"완료 영상", sources:"원작 소재", inbox:"받은 릴스", screen: "영상 시사", picks:"제작 추천", boards: "제작 콘티", cast: "출연 동물" };
 const assetPromises = new Map();
 let catalog;
 let active = "sources";
 let selected;
+let reviewItems = [];
+let releaseQuickPlayer;
 
 let previousHash = location.hash;
 
@@ -39,6 +41,58 @@ function photo(id, alt = "") {
 
 function finished() {
   return catalog.episodes.filter((ep) => ep.video);
+}
+
+function reviewPlaylist() {
+  const playable = new Map();
+  for (const row of catalog.inbox || []) {
+    if (!row.preview?.asset) continue;
+    const clip = row.preview, id = "reel:"+row.id;
+    playable.set(id, {id, title:row.title, asset:clip.asset, poster:clip.poster,
+      seconds:clip.seconds, note:clip.note});
+  }
+  for (const ep of finished()) {
+    const id = "episode:"+ep.id;
+    playable.set(id, {id, title:ep.title, asset:ep.video, poster:ep.poster,
+      seconds:ep.seconds, note:ep.review_note || reviewState(ep)});
+  }
+  const order = new Set([...(catalog.quick_order || []), ...playable.keys()]);
+  return [...order].filter(id => playable.has(id)).map(id => playable.get(id));
+}
+
+function reviewUrl(fields) {
+  const url = new URL(location.href);
+  const key = new URLSearchParams(url.hash.slice(1)).get("k");
+  url.hash = new URLSearchParams({k:key, ...fields}).toString();
+  return url;
+}
+function quickLink(id) {
+  return reviewUrl({t:"preview", clip:id}).href;
+}
+function navigate(url) {
+  if (url.hash !== location.hash) history.pushState(null, "", url.hash);
+  selectFromHash();
+  render();
+  window.scrollTo(0,0);
+}
+function openQuick(id) {
+  navigate(reviewUrl({t:"preview", clip:id}));
+}
+function quickReview() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  let id = params.get("clip");
+  if (id === null && params.has("reel")) id = "reel:"+params.get("reel");
+  if (id === null && params.has("v")) id = "episode:"+params.get("v");
+  if (id === null) id = reviewItems[0]?.id;
+  const host = node("section");
+  main.append(host);
+  releaseQuickPlayer = NextCutQuickReview.mount(host, {
+    items:reviewItems, selectedId:id, resolveAsset:asset, onSelect:openQuick, makeLink:quickLink,
+    openDetail:clip => {
+      const [type, value] = clip.split(":");
+      navigate(reviewUrl(type === "episode" ? {t:"screen", v:value} : {t:"inbox", reel:value, details:"1"}));
+    }
+  });
 }
 function reviewState(ep) {
   const value = ep.fidelity_summary;
@@ -106,8 +160,8 @@ function choose(id) {
   const params = new URLSearchParams(location.hash.slice(1));
   params.set("v", id);
   params.delete("r");
-  params.delete("t");
-  params.delete("b"); params.delete("p");
+  params.set("t", "screen");
+  params.delete("b"); params.delete("p"); params.delete("clip"); params.delete("reel"); params.delete("details"); params.delete("batch");
   const hash = "#" + params.toString();
   if (location.hash !== hash) history.pushState(null, "", hash);
   previousHash = location.hash;
@@ -307,6 +361,7 @@ function compareSource(ep) {
 function setPictureHash(id,step,push=false) {
   const params=new URLSearchParams(location.hash.slice(1));
   params.delete("r"); params.delete("t");
+  params.delete("clip"); params.delete("reel"); params.delete("details"); params.delete("batch");
   params.set("b",id); params.set("p",String(step));
   previousHash="#"+params.toString();
   if (location.hash!==previousHash) history[push ? "pushState" : "replaceState"](null,"",previousHash);
@@ -331,7 +386,7 @@ function boards() {
     const film=board=>finished().find(ep=>ep.replay?.length && NextCutBoards.matchesEpisode(board,ep));
     NextCutBoards.mount(host,catalog.storyboards,{boardId:params.get("b"),step:Number(params.get("p")),
                         resolve:asset,onChange:setPictureHash,hasVideo:board=>Boolean(film(board)),
-                        play:board=>{ const ep=film(board); if(ep){choose(ep.id); window.scrollTo(0,0);} }});
+                        play:board=>{ const ep=film(board); if(ep) openQuick("episode:"+ep.id); }});
     if (catalog.episodes.length) main.append(node("h2","","회차별 제작 콘티"));
   }
   const cards = node("div", "cards");
@@ -345,7 +400,7 @@ function boards() {
     if (ep.video) {
       const btn = node("button", "btn", "영상 보기");
       btn.type = "button";
-      btn.onclick = () => { choose(ep.id); window.scrollTo(0, 0); };
+      btn.onclick = () => openQuick("episode:"+ep.id);
       article.append(btn);
     }
     cards.append(article);
@@ -379,6 +434,10 @@ function sources() {
 }
 
 function render() {
+  if (releaseQuickPlayer) {
+    releaseQuickPlayer();
+    releaseQuickPlayer = null;
+  }
   NextCutOriginals.unmount();
   main.querySelectorAll("video").forEach(video=>video.pause());
   main.replaceChildren();
@@ -386,15 +445,17 @@ function render() {
     if (button.dataset.tab === active) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   }
-  if (active==="inbox") {
+  if (active==="preview") {
+    quickReview();
+  } else if (active==="inbox") {
     const host=node("section"); main.append(host);
     const params=new URLSearchParams(location.hash.slice(1));
     NextCutReels.mount(host,catalog.inbox || [],[],catalog.inbox_remaining,asset,params.get("reel"),params.get("batch"),batch=>{
-      params.delete("reel");
+      params.delete("reel"); params.delete("details");
       if (batch) params.set("batch",batch); else params.delete("batch");
       previousHash="#"+params.toString();
       if (location.hash!==previousHash) history.pushState(null,"",previousHash);
-    });
+    }, {previewLink:id=>quickLink("reel:"+id)});
   } else ({ screen: screenings, picks, boards, cast, sources })[active]();
   document.title = tabLabels[active] + " · 다음 컷";
 }
@@ -407,14 +468,10 @@ function buildNav() {
     btn.dataset.tab = tab;
     btn.onclick = () => {
       if (active !== tab) {
-        const params=new URLSearchParams(location.hash.slice(1));
-        if (tab!=="inbox") { params.delete("reel"); params.delete("batch"); }
-        if (tab!=="boards") { params.delete("b"); params.delete("p"); }
-        if (tab==="picks") params.set("r","1"); else params.delete("r");
-        if (["boards","cast","sources","screen","inbox"].includes(tab)) params.set("t",tab); else params.delete("t");
-        previousHash="#"+params.toString();
-        if (location.hash!==previousHash) history.pushState(null,"",previousHash);
-        active = tab; render();
+        const fields={t:tab};
+        if (tab==="picks") fields.r="1";
+        if (tab==="screen" && selected) fields.v=selected.id;
+        navigate(reviewUrl(fields));
       }
     };
     nav.append(btn);
@@ -428,8 +485,15 @@ function selectFromHash() {
   const requested = params.get("v");
   selected = rows.find((ep) => ep.id === requested) || rows.find((ep) => ep.replay?.length) || rows[0];
   const tab=params.get("t");
-  active = catalog.storyboards?.some(b=>b.id===params.get("b")) ? "boards" : params.get("r")==="1" ? "picks" :
-    ["boards","cast","sources","screen","inbox","picks"].includes(tab) ? tab : requested ? "screen" : "sources";
+  const reel = params.get("reel");
+  const row = reel && catalog.inbox?.find(item=>item.id===reel);
+  const directReel = tab==="inbox" && reel && params.get("details")!=="1" && (!row || row.preview?.asset);
+  if (tab==="preview" || directReel) active="preview";
+  else if (catalog.storyboards?.some(b=>b.id===params.get("b"))) active="boards";
+  else if (params.get("r")==="1") active="picks";
+  else if (Object.hasOwn(tabLabels, tab)) active=tab;
+  else if (!tab && params.has("batch")) active="inbox";
+  else active="preview";
   previousHash = location.hash;
 }
 
@@ -450,6 +514,7 @@ window.addEventListener("hashchange", () => {
 async function init() {
   try {
     catalog = await readCatalog();
+    reviewItems = reviewPlaylist();
     selectFromHash();
     buildNav();
     render();

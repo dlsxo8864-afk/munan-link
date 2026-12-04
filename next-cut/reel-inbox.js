@@ -15,7 +15,7 @@
     else { a.target="_blank"; a.rel="noopener noreferrer"; }
     return a;
   }
-  function previewPlayer(item, resolveAsset) {
+  function previewPlayer(item, resolveAsset, previewLink) {
     const section=node("section",null,"inbox-preview");
     const clip=item.preview;
     const play=node("button","동물 시안 재생 · "+Number(clip.seconds.toFixed(1))+"초","oc-button");
@@ -61,10 +61,17 @@
     };
     video.onplay=()=>{ error.hidden=true; };
     section.append(play,video,error);
+    const direct=previewLink?.(item.id);
+    if (direct) {
+      const anchor=link("완료 영상 바로보기",direct);
+      anchor.className="oc-button";
+      if (anchor.origin===location.origin) anchor.removeAttribute("target");
+      section.append(anchor);
+    }
     if (clip.note) section.append(node("p",clip.note));
     return section;
   }
-  function card(item, portraits, remaining, resolveAsset) {
+  function card(item, portraits, remaining, resolveAsset, previewLink) {
     const article=node("article",null,"inbox-card");
     const meta=node("div",null,"inbox-meta");
     const status=item.batch && item.status==="ready" ? "제작 대기 · 영상화 준비" : labels[item.status] || labels.hold;
@@ -91,7 +98,7 @@
         article.append(timeline);
       }
     }
-    if (item.preview) article.append(previewPlayer(item,resolveAsset));
+    if (item.preview) article.append(previewPlayer(item,resolveAsset,previewLink));
     if (Number.isFinite(item.likes) || Number.isFinite(item.views)) {
       const metrics=[];
       if (Number.isFinite(item.views)) metrics.push("조회수 "+item.views.toLocaleString("ko-KR")+"회");
@@ -140,7 +147,7 @@
     if (item.pack_url) article.append(link("이 편의 제작 ZIP 받기",item.pack_url,true));
     return article;
   }
-  function mount(host,items,cast=[],remaining=null,resolveAsset=null,selectedId=null,selectedBatch=null,onBatchChange=null) {
+  function mount(host,items,cast=[],remaining=null,resolveAsset=null,selectedId=null,selectedBatch=null,onBatchChange=null,{previewLink}={}) {
     host.className="reel-inbox";
     host.replaceChildren(node("h1","받은 릴스"));
     const portraits=new Map(cast.map(a=>[a.id,a.image_url]));
@@ -177,7 +184,7 @@
       const rows=key==="all" ? source : source.filter(i=>i.status===key);
       const ordered=first ? [first,...rows.filter(item=>item!==first)] : rows;
       list.querySelectorAll("video").forEach(video=>video.pause());
-      list.replaceChildren(...ordered.map(item=>card(item,portraits,remaining,resolveAsset)));
+      list.replaceChildren(...ordered.map(item=>card(item,portraits,remaining,resolveAsset,previewLink)));
       if (!rows.length) list.append(node("p",key==="all" ? "아직 받은 릴스가 없습니다." : labels[key]+" 상태인 릴스가 없습니다."));
     }
     const defaultStatus=items.some(i=>i.status==="ready") ? "ready" : "all";

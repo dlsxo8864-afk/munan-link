@@ -17,6 +17,10 @@ button { color: inherit; }
 .clapper::after { content: ""; position: absolute; left: 9px; top: 8px; border: 4px solid transparent; border-left: 6px solid var(--gold); }
 .edition { font-size: var(--type-meta); color: var(--muted); font-weight: 650; }
 nav { display: flex; gap: 4px; border-bottom: 1px solid var(--line); padding-top: 4px; }
+@media (max-width:719px) {
+  #nav { overflow-x:auto; }
+  #nav .tab { flex:0 0 auto; white-space:nowrap; min-height:44px; padding-inline:9px; }
+}
 .tab { flex: 1; padding: .72rem .1rem; background: transparent; border: 0; border-bottom: 3px solid transparent; font-size: .84rem; font-weight: 650; color: var(--muted); }
 .tab[aria-current="page"] { border-color: var(--forest); color: var(--ink); }
 main { padding-bottom: max(48px, env(safe-area-inset-bottom)); }
