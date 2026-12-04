@@ -148,7 +148,10 @@
           if (media.muted || media.volume === 0) {
             media.muted = false;
             if (media.volume === 0) media.volume = 1;
-            if (!play.hidden) start();
+            if (media.ended) {
+              media.currentTime = 0;
+              start();
+            } else if (!play.hidden) start();
           } else {
             media.muted = true;
           }
@@ -156,8 +159,8 @@
         try {
           const clip = resolveAsset(selected.asset);
           if (selected.poster) {
-            Promise.resolve().then(() => resolveAsset(selected.poster)).then(url => {
-              if (current() && !hasPlayed) media.poster = url;
+            Promise.resolve().then(() => current() && resolveAsset(selected.poster)).then(url => {
+              if (url && current() && !hasPlayed) media.poster = url;
             }).catch(() => {});
           }
           const url = await clip;
