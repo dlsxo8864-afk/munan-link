@@ -487,8 +487,9 @@ function selectFromHash() {
   const tab=params.get("t");
   const reel = params.get("reel");
   const row = reel && catalog.inbox?.find(item=>item.id===reel);
-  const directReel = tab==="inbox" && reel && params.get("details")!=="1" && (!row || row.preview?.asset);
-  if (tab==="preview" || directReel) active="preview";
+  const directReel = tab==="inbox" && reel && (!row || (params.get("details")!=="1" && row.preview?.asset));
+  const unavailableScreen = tab==="screen" && requested && !rows.some(ep=>ep.id===requested);
+  if (tab==="preview" || directReel || unavailableScreen) active="preview";
   else if (catalog.storyboards?.some(b=>b.id===params.get("b"))) active="boards";
   else if (params.get("r")==="1") active="picks";
   else if (Object.hasOwn(tabLabels, tab)) active=tab;
