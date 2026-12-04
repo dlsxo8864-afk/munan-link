@@ -50,6 +50,12 @@ function reviewPlaylist() {
     const clip = row.preview, id = "reel:"+row.id;
     playable.set(id, {id, title:row.title, asset:clip.asset, poster:clip.poster,
       seconds:clip.seconds, note:clip.note});
+    const release = row.release_preview;
+    if (release?.asset) {
+      const id = "release:"+row.id;
+      playable.set(id, {id, title:release.title, asset:release.asset, poster:release.poster,
+        seconds:release.seconds, note:release.note});
+    }
   }
   for (const ep of finished()) {
     const id = "episode:"+ep.id;
