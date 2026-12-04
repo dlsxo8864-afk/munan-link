@@ -1,6 +1,8 @@
 (() => {
   "use strict";
-  const labels = {ready:"영상화 준비", hold:"확인 대기", reference:"연출 참고"};
+  const labels = {shared:"공유한 링크", ready:"영상화 준비", hold:"확인 대기", reference:"연출 참고"};
+  const intakeLabels = {pending_analysis:"분석 대기", pending_resolution:"원문 주소 확인 대기", analyzing:"원작 분석 중",
+    analyzed:"원작 분석 결과", needs_review:"원문 확인 필요"};
   const seconds = value=>value.toLocaleString("ko-KR",{maximumFractionDigits:2})+"초";
   const node = (tag, text, cls) => {
     const element = document.createElement(tag);
@@ -71,15 +73,36 @@
     if (clip.note) section.append(node("p",clip.note));
     return section;
   }
-  function card(item, portraits, remaining, resolveAsset, previewLink) {
+  function card(item, portraits, remaining, resolveAsset, previewLink, retry) {
     const article=node("article",null,"inbox-card");
     const meta=node("div",null,"inbox-meta");
     const status=item.batch && item.status==="ready" ? "제작 대기 · 영상화 준비" : labels[item.status] || labels.hold;
-    meta.append(node("strong",item.preview ? "동물 시안 · 검수 중" : status));
+    meta.append(node("strong",item.status==="shared" ? intakeLabels[item.intake_status] || labels.shared : item.preview ? "동물 시안 · 검수 중" : status));
     if (item.creator) meta.append(node("span",item.creator));
     const title=node("h2"); title.append(link(item.title || item.id,item.url));
     article.dataset.reel=item.id;
     article.append(meta,title);
+    if (item.status==="shared") {
+      if (item.received_at) article.append(node("p",new Date(item.received_at).toLocaleString("ko-KR",{timeZone:"Asia/Seoul"})+" 접수"));
+      const report=item.analysis || {};
+      if (report.human) {
+        const human={yes:"사람이 직접 연기",no:"사람 연기 없음",unclear:"사람 연기 여부 불확실"};
+        const silent={yes:"대사 없이 이해 가능",no:"대사에 의존",unclear:"대사 의존도 불확실"};
+        article.append(node("p",[human[report.human],silent[report.silent]].filter(Boolean).join(" · ")));
+        const list=node("ol");
+        for (const beat of report.beats || []) list.append(node("li",beat.at+"초 · "+beat.who+" "+beat.action));
+        article.append(list);
+        if (report.payoff) article.append(node("p",(Number.isFinite(report.payoff_at) ? report.payoff_at+"초 · " : "")+"반전 — "+report.payoff));
+      }
+      if (item.reason) article.append(node("p",item.reason));
+      if (retry && item.intake_status==="needs_review") {
+        const button=node("button","원작 다시 확인","oc-button");
+        button.type="button";
+        button.onclick=()=>retry(item.id,button);
+        article.append(button);
+      }
+      return article;
+    }
     const planned=Number.isFinite(item.planned_seconds) && item.planned_seconds>0;
     const quoted=item.quote_status==="quoted" && Number.isFinite(item.credits) && item.credits>0;
     if (item.status==="ready" || planned) {
@@ -147,7 +170,7 @@
     if (item.pack_url) article.append(link("이 편의 제작 ZIP 받기",item.pack_url,true));
     return article;
   }
-  function mount(host,items,cast=[],remaining=null,resolveAsset=null,selectedId=null,selectedBatch=null,onBatchChange=null,{previewLink}={}) {
+  function mount(host,items,cast=[],remaining=null,resolveAsset=null,selectedId=null,selectedBatch=null,onBatchChange=null,{previewLink,retry}={}) {
     host.className="reel-inbox";
     host.replaceChildren(node("h1","받은 릴스"));
     const portraits=new Map(cast.map(a=>[a.id,a.image_url]));
@@ -184,10 +207,10 @@
       const rows=key==="all" ? source : source.filter(i=>i.status===key);
       const ordered=first ? [first,...rows.filter(item=>item!==first)] : rows;
       list.querySelectorAll("video").forEach(video=>video.pause());
-      list.replaceChildren(...ordered.map(item=>card(item,portraits,remaining,resolveAsset,previewLink)));
+      list.replaceChildren(...ordered.map(item=>card(item,portraits,remaining,resolveAsset,previewLink,retry)));
       if (!rows.length) list.append(node("p",key==="all" ? "아직 받은 릴스가 없습니다." : labels[key]+" 상태인 릴스가 없습니다."));
     }
-    const defaultStatus=items.some(i=>i.status==="ready") ? "ready" : "all";
+    const defaultStatus=items.some(i=>i.status==="shared") ? "shared" : items.some(i=>i.status==="ready") ? "ready" : "all";
     if (batches.size) {
       for (const [id,rows] of [["",items],...batches]) {
         let label=id ? "추가 접수" : "전체 접수";
