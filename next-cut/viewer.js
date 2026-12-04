@@ -489,7 +489,7 @@ function selectFromHash() {
   const tab=params.get("t");
   const reel = params.get("reel");
   const row = reel && catalog.inbox?.find(item=>item.id===reel);
-  const directReel = tab==="inbox" && reel && (!row || (params.get("details")!=="1" && row.preview?.asset));
+  const directReel = tab==="inbox" && reel && (!row || row.retired_preview || (params.get("details")!=="1" && row.preview?.asset));
   const unavailableScreen = tab==="screen" && requested && !rows.some(ep=>ep.id===requested);
   if (tab==="preview" || directReel || unavailableScreen) active="preview";
   else if (catalog.storyboards?.some(b=>b.id===params.get("b"))) active="boards";
